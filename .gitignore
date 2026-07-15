@@ -2,3 +2,11 @@
 *.xlsx
 __pycache__/
 *.pyc
+.env
+.venv/
+logs/
+kb_index.npz
+
+# Large PDFs (too big for git)
+DOC_FOR REFERENCE/OCS Brochure 2025-26 (9 October 2025).pdf
+DOC_FOR REFERENCE/PhD Brochure.pdf

@@ -1,0 +1,140 @@
+# OCS Email Triage Configuration
+
+imap:
+  host: mailstore.iitd.ac.in
+  port: 993
+  timeout: 600
+  inbox_folder: INBOX
+  drafts_folder: OCS-Triage-Drafts
+
+# From address used in draft replies
+# Must match the IMAP login account for threading to work in the mail client
+# Change this to the placement cell email when deploying
+from_address: "ch7221496@iitd.ac.in"
+
+# Ollama LLM settings
+ollama:
+  model: gemma3:4b
+  host: http://localhost:11434
+  timeout: 120
+
+# ── UG Team Database ──
+# Only CTMs and EXEs are used for round-robin looping in emails.
+# All other roles are stored for reference.
+
+team:
+  overall_coordinator:
+    - {name: "Samrudh Shetty", entry: "2023EE10731", phone: "8431560868", email: "ee1230731@iitd.ac.in"}
+    - {name: "Yash Kumar", entry: "2023EE31196", phone: "9817032309", email: "ee3231196@iitd.ac.in"}
+
+  coordinator_ug:
+    - {name: "Ishaan Singal", entry: "2023CH70545", phone: "7428848176", email: "ch7230545@iitd.ac.in"}
+    - {name: "Yajika Dagar", entry: "2023ME10288", phone: "9953759569", email: "me1230288@iitd.ac.in"}
+    - {name: "Himanshi Aggarwal", entry: "2023ME20308", phone: "9755487778", email: "me2230308@iitd.ac.in"}
+
+  coordinator_technical:
+    - {name: "Utkarsh Gupta", entry: "2023CS10356", phone: "7248651868", email: "cs1230356@iitd.ac.in"}
+    - {name: "Pulkit Agrawal", entry: "2023MT10812", phone: "8850518968", email: "mt1230812@iitd.ac.in"}
+
+  ctm:
+    - {name: "Astha Gautam", entry: "2024CH10122", phone: "7742874403", email: "ch1240122@iitd.ac.in"}
+    - {name: "Akshat", entry: "2024ME20276", phone: "9810290042", email: "me2240276@iitd.ac.in"}
+    - {name: "Anamay Mittal", entry: "2024ME20408", phone: "9711441674", email: "me2240408@iitd.ac.in"}
+    - {name: "Urvashi Jain", entry: "2024ME20794", phone: "8218179274", email: "me2240794@iitd.ac.in"}
+    - {name: "Snehasish Bala", entry: "2024ES10214", phone: "8695066858", email: "es1240214@iitd.ac.in"}
+    - {name: "Tiya Mittal", entry: "2024EE30657", phone: "7000871331", email: "ee3240657@iitd.ac.in"}
+    - {name: "Shreyansh Chaturvedi", entry: "2024AM11011", phone: "6392293848", email: "am1241011@iitd.ac.in"}
+    - {name: "Vishal Saini", entry: "2024MT61060", phone: "9027053450", email: "mt6241060@iitd.ac.in"}
+    - {name: "Arhant Rajput", entry: "2024EE30656", phone: "9990645550", email: "ee3240656@iitd.ac.in"}
+    - {name: "Monisha Bangar", entry: "2024EE10826", phone: "7877614654", email: "ee1240826@iitd.ac.in"}
+    - {name: "Abhinivesh", entry: "2024CH70306", phone: "8450949241", email: "ch7240306@iitd.ac.in"}
+    - {name: "Nitin Chawla", entry: "2024CE11059", phone: "8826370456", email: "ce1241059@iitd.ac.in"}
+    - {name: "Sumedh Narvekar", entry: "2024BB10854", phone: "9920243789", email: "bb1240854@iitd.ac.in"}
+    - {name: "Bharmal Bhakar", entry: "2024CS10403", phone: "7023693461", email: "cs1240403@iitd.ac.in"}
+
+  technical_team_member:
+    - {name: "Sumit Kumar Saw", entry: "2024MS10098", phone: "9229554801", email: "ms1240098@iitd.ac.in"}
+    - {name: "Harit Mangal", entry: "2024CS50497", phone: "9024241653", email: "cs5240497@iitd.ac.in"}
+
+  technical_team_executive:
+    - {name: "Aabhas Gupta", entry: "2025MT61513", phone: "7743029891", email: "mt6251513@iitd.ac.in"}
+    - {name: "Prakhar Singhal", entry: "2025EE11674", phone: "8700683335", email: "ee1251674@iitd.ac.in"}
+
+  exe:
+    - {name: "Tanush Mandawara", entry: "2025AM12012", phone: "9828891770", email: "am1252012@am.iitd.ac.in"}
+    - {name: "Anurag Chaudhary", entry: "2025BB12046", phone: "7678474577", email: "bb1252046@dbeb.iitd.ac.in"}
+    - {name: "Pranjal Gupta", entry: "2025CE11089", phone: "9936058449", email: "ce1251089@civil.iitd.ac.in"}
+    - {name: "Rudraksh Chhabra", entry: "2025CH11019", phone: "9971131013", email: "ch1251019@iitd.ac.in"}
+    - {name: "Aman Raj", entry: "2025CH71593", phone: "7463821443", email: "ch7251593@iitd.ac.in"}
+    - {name: "Sanketh Kumar", entry: "2025EE11540", phone: "7994397214", email: "ee1251540@ee.iitd.ac.in"}
+    - {name: "Abhishek Roy", entry: "2025EE11860", phone: "9508813004", email: "ee1251860@ee.iitd.ac.in"}
+    - {name: "Dhruv Vadodaria", entry: "2025EE31627", phone: "8210409734", email: "ee3251627@iitd.ac.in"}
+    - {name: "Shlok Bansal", entry: "2025ME11800", phone: "9717324404", email: "me1251800@mech.iitd.ac.in"}
+    - {name: "Om Prakash Oraon", entry: "2025ME21462", phone: "9304761358", email: "me2251462@iitd.ac.in"}
+    - {name: "Umm Kulsoom Bint Waqee Azhari", entry: "2025MS11331", phone: "8777418729", email: "Ms1251331@iitd.ac.in"}
+    - {name: "Kallol Biswas", entry: "2025MT61396", phone: "7896739228", email: "mt6251396@iitd.ac.in"}
+    - {name: "Yash Anand", entry: "2025PH11476", phone: "7678427622", email: "ph1251476@physics.iitd.ac.in"}
+    - {name: "Janvi Gupta", entry: "2025TT11944", phone: "8146828376", email: "tt1251944@iitd.ac.in"}
+    - {name: "Mayukh Mahanta", entry: "2025DD21209", phone: "6003175644", email: "dd2251209@iitd.ac.in"}
+    - {name: "Piyush Rai", entry: "2025CE11829", phone: "6264687916", email: "ce1251829@civil.iitd.ac.in"}
+    - {name: "Jyoti Kholwal", entry: "2025CH71060", phone: "9301192209", email: "ch7251060@chemical.iitd.ac.in"}
+    - {name: "Muskan Kanchoria", entry: "2025ES11290", phone: "7835060815", email: "es1251290@dese.iitd.ac.in"}
+    - {name: "Aditi Singh", entry: "2025MS12009", phone: "8368269577", email: "ms1252009@iitd.ac.in"}
+    - {name: "M Navya", entry: "2025PH11323", phone: "8072617978", email: "ph1251323@iitd.ac.in"}
+
+  design_team:
+    - {name: "Simran Premsingh Varma", entry: "2025DD14768", phone: "9890818822", email: "dd1254768@iitd.ac.in"}
+    - {name: "Tanishq Trehan", entry: "2025DD21208", phone: "7428157474", email: "dd2251208@design.iitd.ac.in"}
+
+  dni_representatives:
+    - {name: "Harshit Jain", entry: "2023CE10248", phone: "9034171530", email: "ce1230248@iitd.ac.in"}
+    - {name: "Shashwat Bajpai", entry: "2024CS10064", phone: "9335178815", email: "cs1240064@iitd.ac.in"}
+
+# Roles eligible for round-robin assignment in email replies
+looping_roles:
+  - ctm
+  - exe
+
+# Persistent file tracking assignment counts (travels with the project)
+assignment_tracker_file: "assignment_tracker.json"
+
+# Free/personal email domains to flag as unverified senders
+blocked_domains:
+  - gmail.com
+  - yahoo.com
+  - yahoo.in
+  - outlook.com
+  - hotmail.com
+  - live.com
+  - aol.com
+  - protonmail.com
+  - mail.com
+  - ymail.com
+  - rediffmail.com
+  - icloud.com
+  - zoho.com
+  - gmx.com
+  - inbox.com
+
+# How far back to fetch emails (hours)
+fetch_hours: 24
+
+# Classification thresholds
+classification:
+  max_body_chars: 1500
+  confidence_threshold: 0.6
+
+# Data privacy: topics the LLM must NEVER disclose
+restricted_topics:
+  - average CTC or salary statistics
+  - placement percentages or rates
+  - individual student details or contact information
+  - list of companies that recruit on campus
+  - internal placement process details
+  - student academic records or grades
+  - number of offers or selections per company
+
+# Paths
+knowledge_dir: "DOC_FOR REFERENCE"
+logs_dir: "logs"
+prompts_dir: "prompts"

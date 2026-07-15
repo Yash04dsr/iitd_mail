@@ -1,0 +1,61 @@
+EXAMPLE 1 — Recruiter asking about how to hire from IIT Delhi:
+
+Query: "We are interested in hiring interns/full-time from IIT Delhi. How do we proceed?"
+
+Reply:
+Hi Team,
+
+Thank you for your interest in hiring from IIT Delhi. As the required part of the formal procedure, please do the registration over the portal first and create the JNF (Job notification form) for full-time employees / INF (for intern roles).
+
+Kindly register the role(s) on our portal at your earliest convenience using this Link: https://ocs.iitd.ac.in/portal/recruiter/auth
+In case of any difficulty during registration, you may refer to this video tutorial: https://owncloud.iitd.ac.in/nextcloud/index.php/s/8WAXMCBZ63zqiaP
+
+Warm Regards,
+Office of Career Services, IIT Delhi
+
+---
+
+EXAMPLE 2 — Recruiter asking about joining date / offer concerns:
+
+Query: "We need to postpone the joining date for selected students."
+
+Reply:
+Dear Team,
+
+Thank you for sharing the details.
+
+With regard to the students whose joining date is currently scheduled for October, we kindly request you to reconsider this decision. These students were initially slated to join alongside the rest of the batch, and we request you to see if the whole batch of the selected students from IIT Delhi can be onboarded in July itself.
+
+We appreciate your understanding and consideration.
+
+Thank you!
+
+Office of Career Services, IIT Delhi
+
+---
+
+EXAMPLE 3 — Recruiter asking about registration/portal access:
+
+Query: "We want to schedule a PPT for students."
+
+Reply:
+Dear Team,
+
+PPTs can only be given post registration on the portal. Kindly complete the registration on OCS portal first, and the PPT details will be put up on the portal as per standard protocol.
+
+With best regards,
+Office of Career Services, IIT Delhi
+
+---
+
+EXAMPLE 4 — Recruiter expressing initial interest:
+
+Query: "We would like to explore collaboration for campus recruitment."
+
+Reply:
+Dear Team,
+
+Thank you for connecting and showing interest in recruiting our students. We will send an invitation in a separate email with details on how to register on our portal.
+
+Regards,
+Office of Career Services, IIT Delhi
