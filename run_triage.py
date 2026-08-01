@@ -36,7 +36,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from email_fetcher import EmailRecord, fetch_recent_emails, parse_email
+from email_fetcher import EmailRecord, fetch_recent_emails, parse_email, is_already_replied
 from classify import classify_email, ClassificationResult
 from draft_reply import generate_hiring_reply, generate_query_reply, DraftReply
 from save_draft import save_draft_to_imap, save_draft_to_file
@@ -224,12 +224,38 @@ def run_triage(
 
     results = []
 
+    drafts_folder = config.get("imap", {}).get("drafts_folder", "OCS-Triage-Drafts")
+    check_sent = not offline
+
     for i, email in enumerate(emails, 1):
         sender_display = email.sender_email or email.sender_raw[:40]
         subject_display = (email.subject or "(no subject)")[:50]
         print(f"[{i}/{len(emails)}] {sender_display} | {subject_display}")
 
         try:
+            # In live mode, check Sent + Drafts folders for existing replies
+            if check_sent and email.message_id and not email.is_reply:
+                reply_check = is_already_replied(
+                    message_id=email.message_id,
+                    sender_email=email.sender_email,
+                    subject=email.subject,
+                    sent_folder="Sent",
+                    drafts_folder=drafts_folder,
+                )
+                if reply_check["replied"]:
+                    print(f"  -> SKIPPED: Already {reply_check['source']} — {reply_check['details']}")
+                    results.append(TriageResult(
+                        email=email,
+                        classification=ClassificationResult(
+                            intent="skipped",
+                            intent_confidence=1.0,
+                            intent_reason=f"Already replied ({reply_check['source']})",
+                            skipped=True,
+                            skip_reason=reply_check["details"],
+                        ),
+                    ))
+                    continue
+
             classification = classify_email(
                 sender=email.sender_raw,
                 sender_domain=email.sender_domain,

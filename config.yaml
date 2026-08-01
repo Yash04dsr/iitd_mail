@@ -14,7 +14,7 @@ from_address: "ch7221496@iitd.ac.in"
 
 # Ollama LLM settings
 ollama:
-  model: gemma3:4b
+  model: phi4-mini
   host: http://localhost:11434
   timeout: 120
 

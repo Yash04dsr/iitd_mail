@@ -1,7 +1,7 @@
 """
 RAG-based knowledge base for OCS email triage.
 
-Chunks policy PDFs, embeds them via Ollama (nomic-embed-text),
+Chunks policy PDFs, embeds them via Ollama (qwen3-embedding),
 stores vectors as a numpy .npz file for fast cosine-similarity retrieval.
 """
 
@@ -24,11 +24,10 @@ INDEX_PATH = BASE_DIR / "kb_index.npz"
 CHUNKS_PATH = BASE_DIR / "kb_chunks.json"
 
 _SKIP_FILES = {
-    "OCS Brochure 2025-26 (9 October 2025).pdf",
     "PhD Brochure.pdf",
 }
 
-EMBED_MODEL = "nomic-embed-text"
+EMBED_MODEL = "batiai/qwen3-embedding:0.6b"
 
 
 def _load_config() -> dict:

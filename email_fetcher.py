@@ -265,3 +265,77 @@ def list_imap_folders(
             client.logout()
         except Exception:
             pass
+
+
+def is_already_replied(
+    message_id: str,
+    sender_email: str = "",
+    subject: str = "",
+    *,
+    sent_folder: str = "Sent",
+    drafts_folder: str = "OCS-Triage-Drafts",
+    login: str | None = None,
+    password: str | None = None,
+    host: str | None = None,
+    port: int | None = None,
+    days_back: int = 7,
+) -> dict:
+    """Check if an email has already been replied to by searching Sent and Drafts folders.
+
+    Returns {"replied": bool, "source": "sent"/"draft"/None, "details": str}
+    """
+    login = login or LOGIN_ID
+    password = password or PASSWORD
+    host = host or IMAP_HOST
+    port = port or IMAP_PORT
+
+    if not login or not password or not message_id:
+        return {"replied": False, "source": None, "details": "missing credentials or message_id"}
+
+    ctx = ssl.create_default_context()
+    client = imaplib.IMAP4_SSL(host, port, ssl_context=ctx, timeout=IMAP_TIMEOUT)
+
+    try:
+        client.login(login, password)
+
+        since_dt = datetime.now(timezone.utc) - timedelta(days=days_back)
+        since_str = _imap_date_string(since_dt)
+
+        for folder, label in [(sent_folder, "sent"), (drafts_folder, "draft")]:
+            try:
+                status, _ = client.select(folder, readonly=True)
+                if status != "OK":
+                    continue
+            except imaplib.IMAP4.error:
+                continue
+
+            # Primary check: In-Reply-To matches the incoming Message-ID
+            clean_id = message_id.strip("<>")
+            status, data = client.search(
+                None, f'(SINCE "{since_str}" HEADER "In-Reply-To" "{clean_id}")'
+            )
+            if status == "OK" and data and data[0] and data[0].strip():
+                return {
+                    "replied": True,
+                    "source": label,
+                    "details": f"Found in {folder}: In-Reply-To matches {message_id}",
+                }
+
+            # Secondary check: References contains the incoming Message-ID
+            status, data = client.search(
+                None, f'(SINCE "{since_str}" HEADER "References" "{clean_id}")'
+            )
+            if status == "OK" and data and data[0] and data[0].strip():
+                return {
+                    "replied": True,
+                    "source": label,
+                    "details": f"Found in {folder}: References contains {message_id}",
+                }
+
+        return {"replied": False, "source": None, "details": "No matching reply found"}
+
+    finally:
+        try:
+            client.logout()
+        except Exception:
+            pass

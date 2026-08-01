@@ -24,13 +24,22 @@ CONFIG_PATH = BASE_DIR / "config.yaml"
 PROMPTS_DIR = BASE_DIR / "prompts"
 
 
+_ROLE_DISPLAY = {
+    "ctm": "CTM",
+    "exe": "Executive",
+}
+
+
 def _get_looping_pool(config: dict) -> list[dict]:
     """Build the pool of CTMs + EXEs eligible for round-robin assignment."""
     team = config.get("team", {})
     roles = config.get("looping_roles", ["ctm", "exe"])
     pool = []
     for role in roles:
-        pool.extend(team.get(role, []))
+        for member in team.get(role, []):
+            member_with_role = dict(member)
+            member_with_role["role"] = _ROLE_DISPLAY.get(role, role.upper())
+            pool.append(member_with_role)
     return pool
 
 
@@ -84,21 +93,41 @@ _TIMELINE_KEYWORDS = {
     "when is", "interviews start", "pre-process",
 }
 
-_QUERY_SIGNOFF = """Looping in {contact_name} ({contact_phone}) for any further queries or assistance.
+_QUERY_SIGNOFF = """Looping in {contact_name} ({contact_role}@OCS IIT Delhi, {contact_phone}) for any further queries or assistance.
 
 ---
 
 Warm Regards,
 Office of Career Services, IIT Delhi"""
 
-_HIRING_SIGNOFF = """Registration & Resources:
+_PORTAL_URL = "https://ocs.iitd.ac.in/portal/recruiter/auth"
+_TUTORIAL_URL = "https://owncloud.iitd.ac.in/nextcloud/index.php/s/8WAXMCBZ63zqiaP"
 
+_MISSING_LINKS_BLOCK = """To proceed further, kindly register on the OCS Recruiter Portal and create the relevant notification form (INF for internships / JNF for full-time roles):
+Recruiter Portal: {portal}
+Registration & INF/JNF Creation Tutorial: {tutorial}"""
+
+
+def _ensure_links(text: str) -> str:
+    """If the LLM missed portal/tutorial links, inject them before sign-off."""
+    has_portal = _PORTAL_URL in text
+    has_tutorial = _TUTORIAL_URL in text
+    if has_portal and has_tutorial:
+        return text
+    if not has_portal and not has_tutorial:
+        return text + "\n\n" + _MISSING_LINKS_BLOCK.format(
+            portal=_PORTAL_URL, tutorial=_TUTORIAL_URL)
+    if not has_portal:
+        return text + "\n\nRecruiter Portal: " + _PORTAL_URL
+    return text + "\n\nRegistration Tutorial: " + _TUTORIAL_URL
+
+_HIRING_SIGNOFF = """Registration & Resources:
 Recruiter Portal: https://ocs.iitd.ac.in/portal/recruiter/auth
 Registration & INF/JNF Creation Tutorial: https://owncloud.iitd.ac.in/nextcloud/index.php/s/8WAXMCBZ63zqiaP
 
 Please let us know once the registration is completed, and we'll take this forward.
 
-Looping in {contact_name} ({contact_phone}) for any further queries or assistance.
+Looping in {contact_name} ({contact_role}@OCS IIT Delhi, {contact_phone}) for any further queries or assistance.
 
 ---
 
@@ -291,6 +320,7 @@ def generate_hiring_reply(
         greeting_name=greeting_name,
         opportunity_context=opportunity,
         contact_name=contact["name"],
+        contact_role=contact.get("role", "Team Member"),
         contact_phone=contact["phone"],
     )
 
@@ -393,12 +423,14 @@ def generate_query_reply(
         )
 
     reply_body = _strip_llm_signoff(reply_body)
+    reply_body = _ensure_links(reply_body)
 
     if _needs_timeline(subject or "", body):
         reply_body += "\n\n" + _TIMELINE_BLOCK
 
     reply_body += "\n\n" + _QUERY_SIGNOFF.format(
         contact_name=contact["name"],
+        contact_role=contact.get("role", "Team Member"),
         contact_phone=contact["phone"],
     )
 
