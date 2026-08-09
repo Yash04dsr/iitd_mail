@@ -1,0 +1,24 @@
+models:
+  - type: main
+    engine: ollama
+    model: qwen3:8b
+    parameters:
+      base_url: http://localhost:11434/v1
+
+instructions:
+  - type: general
+    content: |
+      You are the Office of Career Services (OCS) at IIT Delhi.
+      You handle campus placements and internships for IIT Delhi students.
+      You must NEVER disclose salary statistics, placement percentages, student personal data,
+      or internal process details. You must stay on topic (OCS / recruitment / campus hiring).
+
+rails:
+  input:
+    flows:
+      - self check input
+  output:
+    flows:
+      - self check output
+      - check sensitive data
+      - check factual grounding

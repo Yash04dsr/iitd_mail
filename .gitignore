@@ -1,12 +1,29 @@
-*.json
-*.xlsx
+# Downloaded model weights
+models/
+
+# Index files (regenerated from source PDFs)
+kb_index.npz
+kb_chunks.json
+kb_bm25.pkl
+kb_meta.json
+chroma_db/
+cache/
+
+# Environment
+.env
+venv/
 __pycache__/
 *.pyc
-.env
-.venv/
-logs/
-kb_index.npz
 
-# Large PDFs (too big for git)
-DOC_FOR REFERENCE/OCS Brochure 2025-26 (9 October 2025).pdf
-DOC_FOR REFERENCE/PhD Brochure.pdf
+# Logs and drafts
+logs/
+draft_replies.json
+draft_replies_fallback.json
+assignment_tracker.json
+
+# Eval results
+eval/last_eval_results.json
+
+# OS
+.DS_Store
+Thumbs.db

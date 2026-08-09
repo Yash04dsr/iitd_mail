@@ -1,8 +1,8 @@
 """
-Generate draft replies for classified emails.
+Generate draft replies for classified emails using LangChain LCEL chains.
 
-- Hiring emails: template-based reply asking recruiters to register on the portal.
-- Query emails: LLM-generated response based on OCS policy knowledge base.
+- Hiring emails: LLM-generated context-aware reply via LCEL chain with retry + fallback.
+- Query emails: RAG-powered LLM response via retriever | prompt | llm | parser chain.
 """
 
 from __future__ import annotations
@@ -13,9 +13,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-import requests
 import yaml
 from dotenv import load_dotenv
+
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnableLambda, RunnablePassthrough
+
+from llm import get_llm_creative_with_retry
 
 load_dotenv()
 
@@ -44,11 +49,7 @@ def _get_looping_pool(config: dict) -> list[dict]:
 
 
 def _pick_next_contact(config: dict) -> dict:
-    """Pick the next team member with the fewest assignments (round-robin).
-
-    Uses a persistent JSON file so the distribution survives restarts
-    and transfers to another machine.
-    """
+    """Pick the next team member with the fewest assignments (round-robin)."""
     pool = _get_looping_pool(config)
     if not pool:
         return {"name": "OCS Team", "email": "ocs@iitd.ac.in", "phone": "+91-7499547803"}
@@ -121,7 +122,7 @@ def _ensure_links(text: str) -> str:
         return text + "\n\nRecruiter Portal: " + _PORTAL_URL
     return text + "\n\nRegistration Tutorial: " + _TUTORIAL_URL
 
-_HIRING_SIGNOFF = """Registration & Resources:
+_HIRING_SIGNOFF_FULL = """Registration & Resources:
 Recruiter Portal: https://ocs.iitd.ac.in/portal/recruiter/auth
 Registration & INF/JNF Creation Tutorial: https://owncloud.iitd.ac.in/nextcloud/index.php/s/8WAXMCBZ63zqiaP
 
@@ -133,6 +134,29 @@ Looping in {contact_name} ({contact_role}@OCS IIT Delhi, {contact_phone}) for an
 
 Warm Regards,
 Office of Career Services, IIT Delhi"""
+
+_HIRING_SIGNOFF_CONTACT_ONLY = """Please let us know once the registration is completed, and we'll take this forward.
+
+Looping in {contact_name} ({contact_role}@OCS IIT Delhi, {contact_phone}) for any further queries or assistance.
+
+---
+
+Warm Regards,
+Office of Career Services, IIT Delhi"""
+
+
+def _get_hiring_signoff(reply_body: str, contact: dict) -> str:
+    """Return appropriate signoff — skip links section if already present in body."""
+    has_portal = _PORTAL_URL in reply_body
+    has_tutorial = _TUTORIAL_URL in reply_body
+    fmt = dict(
+        contact_name=contact["name"],
+        contact_role=contact.get("role", "Team Member"),
+        contact_phone=contact["phone"],
+    )
+    if has_portal and has_tutorial:
+        return _HIRING_SIGNOFF_CONTACT_ONLY.format(**fmt)
+    return _HIRING_SIGNOFF_FULL.format(**fmt)
 
 
 def _needs_timeline(subject: str, body: str) -> bool:
@@ -149,7 +173,33 @@ Thank you for reaching out to the Office of Career Services, IIT Delhi regarding
 
 To move forward with circulating this opportunity through the IIT Delhi Office of Career Services, you would need to register on the IIT Delhi Recruiter Portal and create an INF (Internship Notification Form) / JNF (Job Notification Form) for the role. Once the registration and submission are completed, our team will review the listing and help take it live for students.
 
-""" + _HIRING_SIGNOFF
+""" + _HIRING_SIGNOFF_FULL
+
+
+HIRING_OFF_BATCH_TEMPLATE = """Dear {greeting_name},
+
+Thank you for reaching out to the Office of Career Services, IIT Delhi regarding {opportunity_context}.
+
+For clarity on eligibility for the current 2026-27 season:
+- Internship hiring through OCS is for the graduating 2026 batch.
+- Placement (full-time) hiring through OCS is for the graduating 2027 batch.
+
+Could you please confirm whether you would like to hire from the currently eligible graduating batch(es) for this season? If yes, we can proceed with the formal OCS process — kindly register on the IIT Delhi Recruiter Portal and create an INF (for internships) / JNF (for full-time roles), after which our team can review and take it forward for students.
+
+If you are specifically looking only for alumni / earlier graduating batches (outside the season above), please note that such opportunities are not facilitated via OCS campus processes. In that case, we may be able to help float the opportunity through IIT Delhi / Alumni notices — provided you share an application link and/or a point of contact from your end in your reply, so that students/alumni can apply directly. OCS will not run the selection process for alumni notices.
+
+Registration & Resources (if proceeding for the eligible batch via OCS):
+Recruiter Portal: https://ocs.iitd.ac.in/portal/recruiter/auth
+Registration & INF/JNF Creation Tutorial: https://owncloud.iitd.ac.in/nextcloud/index.php/s/8WAXMCBZ63zqiaP
+
+Please reply with your preference (eligible-batch OCS process vs alumni notice float), and we'll take this forward accordingly.
+
+Looping in {contact_name} ({contact_role}@OCS IIT Delhi, {contact_phone}) for any further queries or assistance.
+
+---
+
+Warm Regards,
+Office of Career Services, IIT Delhi"""
 
 
 @dataclass
@@ -174,92 +224,42 @@ def _load_prompt(name: str) -> str:
         return f.read()
 
 
-_SKIP_FILES = {
-    "OCS Brochure 2025-26 (9 October 2025).pdf",
-    "PhD Brochure.pdf",
-}
-
-_PRIORITY_ORDER = [
-    "OCS Timeline_2026_27_v2.pdf",
-    "Recruiter_Internship_Policy_2025-26_Final.pdf",
-    "Placement Policy for recruiters 2025-26_FINAL.pdf",
-    "Policy for IBTO 2026-27.pdf",
-    "Training Instructions.pdf",
-    "AIPC_Guidelines_for recruiters 2023.pdf",
-]
-
-_MAX_DOC_CHARS = 4000
-_MAX_TOTAL_CHARS = 28000
+_MAX_CONTEXT_TOKENS = 6000
+_PROMPT_OVERHEAD_TOKENS = 1800
 
 
-def _extract_pdf_text(path: Path) -> str:
-    """Extract text from a PDF using pdfminer.six."""
-    try:
-        from pdfminer.high_level import extract_text
-        return extract_text(str(path)).strip()
-    except Exception:
-        return ""
+def _estimate_tokens(text: str) -> int:
+    """Approximate token count (chars / 4)."""
+    return len(text) // 4
 
 
-def _load_knowledge_base(config: dict) -> str:
-    """Load policy documents with priority ordering for better LLM retrieval."""
-    knowledge_dir = BASE_DIR / config.get("knowledge_dir", "DOC_FOR REFERENCE")
-    if not knowledge_dir.exists():
-        return "(No knowledge base documents found)"
+def _trim_context(chunks_text: str, email_body: str, max_total: int = _MAX_CONTEXT_TOKENS) -> str:
+    """Trim retrieved context if total prompt would exceed token budget."""
+    email_tokens = _estimate_tokens(email_body)
+    context_tokens = _estimate_tokens(chunks_text)
+    total = _PROMPT_OVERHEAD_TOKENS + context_tokens + email_tokens
 
-    priority_files = []
-    for name in _PRIORITY_ORDER:
-        p = knowledge_dir / name
-        if p.exists():
-            priority_files.append(p)
+    if total <= max_total:
+        return chunks_text
 
-    other_files = sorted(
-        f for f in knowledge_dir.iterdir()
-        if f.name not in _SKIP_FILES
-        and f.name not in _PRIORITY_ORDER
-        and f.suffix.lower() in (".pdf", ".md")
-    )
+    budget_for_context = max_total - _PROMPT_OVERHEAD_TOKENS - email_tokens
+    if budget_for_context < 200:
+        budget_for_context = 200
 
-    docs = []
-    total_chars = 0
-    for fpath in priority_files + other_files:
-        if total_chars >= _MAX_TOTAL_CHARS:
+    sections = chunks_text.split("\n\n[Source:")
+    trimmed = sections[0]
+    for section in sections[1:]:
+        candidate = trimmed + "\n\n[Source:" + section
+        if _estimate_tokens(candidate) > budget_for_context:
             break
+        trimmed = candidate
 
-        if fpath.suffix.lower() == ".pdf":
-            content = _extract_pdf_text(fpath)
-        else:
-            content = fpath.read_text(encoding="utf-8", errors="replace").strip()
-
-        if not content or len(content) < 50:
-            continue
-        if "<!-- Start of picture text -->" in content:
-            continue
-
-        truncated = content[:_MAX_DOC_CHARS]
-        docs.append(f"--- {fpath.stem} ---\n{truncated}")
-        total_chars += len(truncated)
-
-    if not docs:
-        return "(No usable knowledge base documents found)"
-
-    return "\n\n".join(docs)
+    return trimmed
 
 
-def _call_ollama(prompt: str, model: str, host: str, timeout: int = 120) -> str:
-    url = f"{host}/api/generate"
-    payload = {
-        "model": model,
-        "prompt": prompt,
-        "stream": False,
-        "options": {
-            "temperature": 0.3,
-            "num_predict": 512,
-        },
-    }
-    resp = requests.post(url, json=payload, timeout=timeout)
-    resp.raise_for_status()
-    return resp.json().get("response", "").strip()
+def _strip_think_tags(text: str) -> str:
+    """Remove Qwen3 thinking tags from LLM output."""
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
 
 
 def _extract_name_from_sender(sender_raw: str) -> str:
@@ -296,60 +296,8 @@ def _extract_opportunity_context(subject: str, body: str) -> str:
     return "campus recruitment opportunities"
 
 
-def generate_hiring_reply(
-    sender_raw: str,
-    sender_email: str,
-    subject: str,
-    body: str,
-    message_id: str = "",
-    references: list[str] | None = None,
-    date: str = "",
-    *,
-    config: dict | None = None,
-) -> DraftReply:
-    """Generate a template-based reply for genuine hiring emails."""
-    if config is None:
-        config = _load_config()
-
-    contact = _pick_next_contact(config)
-
-    greeting_name = _extract_name_from_sender(sender_raw)
-    opportunity = _extract_opportunity_context(subject, body)
-
-    reply_body = HIRING_REPLY_TEMPLATE.format(
-        greeting_name=greeting_name,
-        opportunity_context=opportunity,
-        contact_name=contact["name"],
-        contact_role=contact.get("role", "Team Member"),
-        contact_phone=contact["phone"],
-    )
-
-    reply_body += _quote_original(sender_raw, date or "earlier", body)
-
-    reply_subject = subject
-    if not reply_subject.lower().startswith("re:"):
-        reply_subject = f"Re: {subject}" if subject else "Re: Campus Recruitment at IIT Delhi"
-
-    ref_list = list(references or [])
-    if message_id and message_id not in ref_list:
-        ref_list.append(message_id)
-
-    return DraftReply(
-        to=sender_email,
-        subject=reply_subject,
-        body=reply_body,
-        cc=contact["email"],
-        in_reply_to=message_id,
-        references=" ".join(ref_list),
-        reply_type="hiring",
-    )
-
-
-
-
 def _strip_llm_signoff(text: str) -> str:
     """Remove any sign-off the LLM generated so we can append our standard one."""
-    import re
     text = re.sub(
         r"\[.*?(?:Table|Timeline|Not included|placeholder).*?\]",
         "", text, flags=re.IGNORECASE,
@@ -372,6 +320,218 @@ def _strip_llm_signoff(text: str) -> str:
     return "\n".join(lines[:cut]).rstrip()
 
 
+# ─── LCEL Chain for Hiring Reply Generation ───────────────────────────────────
+
+def _build_hiring_chain(prompt_name: str):
+    """Build an LCEL chain for hiring reply generation."""
+    prompt_text = _load_prompt(prompt_name)
+    prompt = ChatPromptTemplate.from_template(prompt_text)
+    llm = get_llm_creative_with_retry(temperature=0.3, num_predict=512)
+    parser = StrOutputParser()
+    strip_tags = RunnableLambda(_strip_think_tags)
+
+    return prompt | llm | parser | strip_tags
+
+
+def _generate_smart_hiring_reply(
+    prompt_name: str,
+    sender_raw: str,
+    sender_email: str,
+    subject: str,
+    body: str,
+    message_id: str,
+    references: list[str] | None,
+    date: str,
+    config: dict,
+    reply_type: str,
+) -> DraftReply:
+    """Generate an LLM-powered context-aware reply for hiring emails via LCEL chain."""
+    contact = _pick_next_contact(config)
+    greeting_name = _extract_name_from_sender(sender_raw)
+
+    # Retrieve relevant context using the hybrid retriever
+    from knowledge_base import retrieve
+    query_text = f"{subject or ''} {body[:300]}"
+    rag_results = retrieve(query_text, top_k=3, config=config, use_query_expansion=False)
+    knowledge = "\n\n".join(f"[Source: {r['source']}]\n{r['text']}" for r in rag_results)
+    knowledge = _trim_context(knowledge, body[:1500])
+
+    # Run LCEL chain
+    chain = _build_hiring_chain(prompt_name)
+
+    try:
+        reply_body = chain.invoke({
+            "knowledge": knowledge,
+            "sender": sender_raw,
+            "subject": subject or "(no subject)",
+            "body": body[:1500],
+            "greeting_name": greeting_name,
+        })
+    except Exception:
+        reply_body = ""
+
+    if not reply_body or len(reply_body) < 20:
+        opportunity = _extract_opportunity_context(subject, body)
+        if reply_type == "hiring_off_batch":
+            reply_body = HIRING_OFF_BATCH_TEMPLATE.format(
+                greeting_name=greeting_name,
+                opportunity_context=opportunity,
+                contact_name=contact["name"],
+                contact_role=contact.get("role", "Team Member"),
+                contact_phone=contact["phone"],
+            )
+        else:
+            reply_body = HIRING_REPLY_TEMPLATE.format(
+                greeting_name=greeting_name,
+                opportunity_context=opportunity,
+                contact_name=contact["name"],
+                contact_role=contact.get("role", "Team Member"),
+                contact_phone=contact["phone"],
+            )
+    else:
+        reply_body = _strip_llm_signoff(reply_body)
+        reply_body += "\n\n" + _get_hiring_signoff(reply_body, contact)
+
+    # Run guardrails (NeMo output rails + legacy regex checks)
+    try:
+        from ocs_guardrails import check_output_rails
+        guardrail_passed = check_output_rails(reply_body, rag_results, config)
+        if not guardrail_passed:
+            opportunity = _extract_opportunity_context(subject, body)
+            if reply_type == "hiring_off_batch":
+                reply_body = HIRING_OFF_BATCH_TEMPLATE.format(
+                    greeting_name=greeting_name,
+                    opportunity_context=opportunity,
+                    contact_name=contact["name"],
+                    contact_role=contact.get("role", "Team Member"),
+                    contact_phone=contact["phone"],
+                )
+            else:
+                reply_body = HIRING_REPLY_TEMPLATE.format(
+                    greeting_name=greeting_name,
+                    opportunity_context=opportunity,
+                    contact_name=contact["name"],
+                    contact_role=contact.get("role", "Team Member"),
+                    contact_phone=contact["phone"],
+                )
+    except ImportError:
+        # Fallback to legacy guardrails
+        try:
+            from guardrails import run_guardrails
+            guardrail_result = run_guardrails(reply_body, rag_results, config)
+            if not guardrail_result.passed:
+                opportunity = _extract_opportunity_context(subject, body)
+                if reply_type == "hiring_off_batch":
+                    reply_body = HIRING_OFF_BATCH_TEMPLATE.format(
+                        greeting_name=greeting_name,
+                        opportunity_context=opportunity,
+                        contact_name=contact["name"],
+                        contact_role=contact.get("role", "Team Member"),
+                        contact_phone=contact["phone"],
+                    )
+                else:
+                    reply_body = HIRING_REPLY_TEMPLATE.format(
+                        greeting_name=greeting_name,
+                        opportunity_context=opportunity,
+                        contact_name=contact["name"],
+                        contact_role=contact.get("role", "Team Member"),
+                        contact_phone=contact["phone"],
+                    )
+        except Exception:
+            pass
+
+    reply_body += _quote_original(sender_raw, date or "earlier", body)
+
+    reply_subject = subject
+    if not reply_subject.lower().startswith("re:"):
+        reply_subject = f"Re: {subject}" if subject else "Re: Campus Recruitment at IIT Delhi"
+
+    ref_list = list(references or [])
+    if message_id and message_id not in ref_list:
+        ref_list.append(message_id)
+
+    return DraftReply(
+        to=sender_email,
+        subject=reply_subject,
+        body=reply_body,
+        cc=contact["email"],
+        in_reply_to=message_id,
+        references=" ".join(ref_list),
+        reply_type=reply_type,
+    )
+
+
+def generate_hiring_reply(
+    sender_raw: str,
+    sender_email: str,
+    subject: str,
+    body: str,
+    message_id: str = "",
+    references: list[str] | None = None,
+    date: str = "",
+    *,
+    config: dict | None = None,
+) -> DraftReply:
+    """Generate a context-aware LLM reply for on-season hiring emails."""
+    if config is None:
+        config = _load_config()
+
+    return _generate_smart_hiring_reply(
+        prompt_name="hiring_reply",
+        sender_raw=sender_raw,
+        sender_email=sender_email,
+        subject=subject,
+        body=body,
+        message_id=message_id,
+        references=references,
+        date=date,
+        config=config,
+        reply_type="hiring",
+    )
+
+
+def generate_hiring_off_batch_reply(
+    sender_raw: str,
+    sender_email: str,
+    subject: str,
+    body: str,
+    message_id: str = "",
+    references: list[str] | None = None,
+    date: str = "",
+    *,
+    config: dict | None = None,
+) -> DraftReply:
+    """Generate a context-aware LLM reply for off-batch hiring emails."""
+    if config is None:
+        config = _load_config()
+
+    return _generate_smart_hiring_reply(
+        prompt_name="hiring_off_batch_reply",
+        sender_raw=sender_raw,
+        sender_email=sender_email,
+        subject=subject,
+        body=body,
+        message_id=message_id,
+        references=references,
+        date=date,
+        config=config,
+        reply_type="hiring_off_batch",
+    )
+
+
+# ─── LCEL Chain for Query Reply Generation ────────────────────────────────────
+
+def _build_query_chain():
+    """Build an LCEL chain for query reply generation."""
+    prompt_text = _load_prompt("query_response")
+    prompt = ChatPromptTemplate.from_template(prompt_text)
+    llm = get_llm_creative_with_retry(temperature=0.3, num_predict=512)
+    parser = StrOutputParser()
+    strip_tags = RunnableLambda(_strip_think_tags)
+
+    return prompt | llm | parser | strip_tags
+
+
 def generate_query_reply(
     sender_raw: str,
     sender_email: str,
@@ -383,37 +543,39 @@ def generate_query_reply(
     *,
     config: dict | None = None,
 ) -> DraftReply:
-    """Generate an LLM-powered reply for query emails using the knowledge base."""
+    """Generate an LLM-powered reply for query emails using hybrid RAG retrieval + LCEL chain."""
     if config is None:
         config = _load_config()
 
     contact = _pick_next_contact(config)
 
-    ollama_cfg = config.get("ollama", {})
-    model = ollama_cfg.get("model", "phi3:mini")
-    host = ollama_cfg.get("host", "http://localhost:11434")
-    timeout = ollama_cfg.get("timeout", 120)
-
     from knowledge_base import retrieve
 
     query_text = f"{subject or ''} {body[:500]}"
     rag_results = retrieve(query_text, top_k=6, config=config)
+
     knowledge = "\n\n".join(
         f"[Source: {r['source']}]\n{r['text']}" for r in rag_results
     )
 
-    prompt_template = _load_prompt("query_response")
+    email_body_truncated = body[:2000]
+    knowledge = _trim_context(knowledge, email_body_truncated)
+
     few_shot = _load_prompt("few_shot_examples")
 
-    prompt = prompt_template.format(
-        knowledge_base=knowledge,
-        few_shot_examples=few_shot,
-        sender=sender_raw,
-        subject=subject or "(no subject)",
-        body=body[:2000],
-    )
+    # Run LCEL chain
+    chain = _build_query_chain()
 
-    reply_body = _call_ollama(prompt, model, host, timeout)
+    try:
+        reply_body = chain.invoke({
+            "knowledge_base": knowledge,
+            "few_shot_examples": few_shot,
+            "sender": sender_raw,
+            "subject": subject or "(no subject)",
+            "body": email_body_truncated,
+        })
+    except Exception:
+        reply_body = ""
 
     if not reply_body or len(reply_body) < 20:
         reply_body = (
@@ -424,6 +586,29 @@ def generate_query_reply(
 
     reply_body = _strip_llm_signoff(reply_body)
     reply_body = _ensure_links(reply_body)
+
+    # Run guardrails (NeMo output rails + legacy regex checks)
+    try:
+        from ocs_guardrails import check_output_rails
+        guardrail_passed = check_output_rails(reply_body, rag_results, config)
+        if not guardrail_passed:
+            reply_body = (
+                f"Dear {_extract_name_from_sender(sender_raw)},\n\n"
+                "Thank you for reaching out to the Office of Career Services, IIT Delhi. "
+                "We have received your query and will get back to you shortly with the relevant information."
+            )
+    except ImportError:
+        try:
+            from guardrails import run_guardrails
+            guardrail_result = run_guardrails(reply_body, rag_results, config)
+            if not guardrail_result.passed:
+                reply_body = (
+                    f"Dear {_extract_name_from_sender(sender_raw)},\n\n"
+                    "Thank you for reaching out to the Office of Career Services, IIT Delhi. "
+                    "We have received your query and will get back to you shortly with the relevant information."
+                )
+        except Exception:
+            pass
 
     if _needs_timeline(subject or "", body):
         reply_body += "\n\n" + _TIMELINE_BLOCK

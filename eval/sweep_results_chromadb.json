@@ -1,0 +1,144 @@
+{
+  "ranked": [
+    {
+      "top_k": 10,
+      "rerank": 10,
+      "recall": 0.9,
+      "mrr": 0.812,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 8,
+      "rerank": 15,
+      "recall": 0.9,
+      "mrr": 0.623,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 10,
+      "rerank": 15,
+      "recall": 0.9,
+      "mrr": 0.623,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 12,
+      "rerank": 15,
+      "recall": 0.9,
+      "mrr": 0.623,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 6,
+      "rerank": 10,
+      "recall": 0.9,
+      "mrr": 0.587,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 8,
+      "rerank": 10,
+      "recall": 0.9,
+      "mrr": 0.587,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 10,
+      "rerank": 20,
+      "recall": 0.9,
+      "mrr": 0.559,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 12,
+      "rerank": 20,
+      "recall": 0.9,
+      "mrr": 0.559,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 10,
+      "rerank": 30,
+      "recall": 0.9,
+      "mrr": 0.451,
+      "kw_hit": 0.3
+    },
+    {
+      "top_k": 12,
+      "rerank": 30,
+      "recall": 0.9,
+      "mrr": 0.451,
+      "kw_hit": 0.4
+    },
+    {
+      "top_k": 4,
+      "rerank": 15,
+      "recall": 0.8,
+      "mrr": 0.608,
+      "kw_hit": 0.1
+    },
+    {
+      "top_k": 6,
+      "rerank": 15,
+      "recall": 0.8,
+      "mrr": 0.608,
+      "kw_hit": 0.3
+    },
+    {
+      "top_k": 4,
+      "rerank": 10,
+      "recall": 0.8,
+      "mrr": 0.567,
+      "kw_hit": 0.2
+    },
+    {
+      "top_k": 8,
+      "rerank": 20,
+      "recall": 0.8,
+      "mrr": 0.548,
+      "kw_hit": 0.3
+    },
+    {
+      "top_k": 4,
+      "rerank": 20,
+      "recall": 0.7,
+      "mrr": 0.533,
+      "kw_hit": 0.1
+    },
+    {
+      "top_k": 6,
+      "rerank": 20,
+      "recall": 0.7,
+      "mrr": 0.533,
+      "kw_hit": 0.3
+    },
+    {
+      "top_k": 6,
+      "rerank": 30,
+      "recall": 0.7,
+      "mrr": 0.428,
+      "kw_hit": 0.2
+    },
+    {
+      "top_k": 8,
+      "rerank": 30,
+      "recall": 0.7,
+      "mrr": 0.428,
+      "kw_hit": 0.3
+    },
+    {
+      "top_k": 4,
+      "rerank": 30,
+      "recall": 0.6,
+      "mrr": 0.408,
+      "kw_hit": 0.1
+    }
+  ],
+  "baseline_no_reranker": {
+    "top_k": 6,
+    "rerank": 12,
+    "recall": 0.8,
+    "mrr": 0.8,
+    "kw_hit": 0.4
+  }
+}

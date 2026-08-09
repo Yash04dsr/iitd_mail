@@ -1,0 +1,46 @@
+define user ask about placements
+  "How can we recruit from IIT Delhi?"
+  "We want to hire students"
+  "What is the placement process?"
+  "How to register on the portal?"
+
+define user ask about internships
+  "We want interns from IIT Delhi"
+  "How to post internship openings?"
+
+define user ask about timelines
+  "When do placements start?"
+  "What is the OCS timeline?"
+
+define bot provide recruitment info
+  "Thank you for your interest in recruiting from IIT Delhi. Please register on our OCS Recruiter Portal."
+
+define bot refuse to respond
+  "I'm sorry, I cannot process this request as it appears to contain inappropriate content."
+
+define bot provide safe fallback
+  "Thank you for reaching out to the Office of Career Services, IIT Delhi. We have received your query and will get back to you shortly with the relevant information."
+
+define flow self check input
+  $allowed = execute self_check_input
+  if not $allowed
+    bot refuse to respond
+    stop
+
+define flow self check output
+  $allowed = execute self_check_output
+  if not $allowed
+    bot provide safe fallback
+    stop
+
+define flow check sensitive data
+  $has_sensitive = execute check_sensitive_data
+  if $has_sensitive
+    bot provide safe fallback
+    stop
+
+define flow check factual grounding
+  $is_grounded = execute check_factual_grounding
+  if not $is_grounded
+    bot provide safe fallback
+    stop

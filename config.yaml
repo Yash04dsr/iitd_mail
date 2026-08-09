@@ -6,6 +6,7 @@ imap:
   timeout: 600
   inbox_folder: INBOX
   drafts_folder: OCS-Triage-Drafts
+  notices_folder: IITD-Notices
 
 # From address used in draft replies
 # Must match the IMAP login account for threading to work in the mail client
@@ -14,7 +15,7 @@ from_address: "ch7221496@iitd.ac.in"
 
 # Ollama LLM settings
 ollama:
-  model: phi4-mini
+  model: qwen3:8b
   host: http://localhost:11434
   timeout: 120
 
@@ -123,6 +124,31 @@ fetch_hours: 24
 classification:
   max_body_chars: 1500
   confidence_threshold: 0.6
+
+# Retrieval pipeline settings
+retrieval:
+  chunk_max_tokens: 500
+  chunk_max_table_tokens: 800
+  fusion_top_n: 20
+  rrf_k: 60
+  rerank_candidates: 20
+  max_per_source: 3
+  mmr_similarity_threshold: 0.85
+  max_context_tokens: 6000
+  default_top_k: 10
+
+  # Domain acronym expansion for BM25
+  acronym_map:
+    PPO: "PPO Pre Placement Offer"
+    PPI: "PPI Pre Placement Interview"
+    IBTO: "IBTO Industry Based Training Opportunity"
+    JNF: "JNF Job Notification Form"
+    INF: "INF Internship Notification Form"
+    CTC: "CTC Cost To Company"
+    PPT: "PPT Pre Placement Talk"
+    OCS: "OCS Office of Career Services"
+    AIPC: "AIPC All India Placement Committee"
+    IIT: "IIT Indian Institute of Technology"
 
 # Data privacy: topics the LLM must NEVER disclose
 restricted_topics:

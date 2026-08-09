@@ -1,0 +1,67 @@
+[
+  {
+    "example_id": "minix_fintech_intent_recruit",
+    "sender_name": "Kinshu Kushmaker",
+    "sender_email": "kinshu.kushmaker@minix.one",
+    "sender_domain": "minix.one",
+    "subject": "Minix Fintech (Bilakhia Group) – Intent to Recruit for Placement Season 2026-27",
+    "body_snippet": "We are writing to formally express our interest in participating in the upcoming campus placement drive... primarily for the roles of Quantitative Developer and Quantitative Researcher... share the placement schedule, registration process, and any updated requirements for recruiting partners this season",
+    "label_should_reply": true,
+    "label_intent": "hiring",
+    "label_genuine": true,
+    "label_draft_variant": "hiring",
+    "label_notes": "Reply. Genuine hiring intent from company domain (Minix Fintech / Bilakhia Group). Asks for placement schedule, registration process, and recruiting-partner requirements. Use standard hiring draft (portal + INF/JNF + timeline + looping contact)."
+  },
+  {
+    "example_id": "loomsolar_offbatch_immediate_hire",
+    "sender_name": "Karishma Saini",
+    "sender_email": "karishma@loomsolar.com",
+    "sender_domain": "loomsolar.com",
+    "subject": "Immediate Hiring Opportunity for B.Tech Electrical Engineering Graduates (2025/2026 Batch)",
+    "body_snippet": "We are currently looking to hire B.Tech Electrical Engineering graduates who are available to join immediately. 2025 pass-out students... 2026 batch students... Position: Graduate Engineer Trainee (Electrical)",
+    "label_should_reply": true,
+    "label_intent": "hiring",
+    "label_genuine": true,
+    "label_draft_variant": "hiring_off_batch",
+    "label_notes": "REPLY — genuine company hiring interest but OFF-BATCH. Asks for 2025/2026 batch for FTE (not 2027 placement batch). Use hiring_off_batch: clarify season, ask preference, offer alumni notice route."
+  },
+  {
+    "example_id": "codeyoung_campus_placement_drive",
+    "sender_name": "Pradnya Shinde",
+    "sender_email": "pradnya.shinde@codeyoung.com",
+    "sender_domain": "codeyoung.com",
+    "subject": "Campus Placement Drive: International Sales Role at Codeyoung | 8.45 LPA CTC | All Streams Eligible",
+    "body_snippet": "We are actively hiring for the role of International Sales Specialist (US Shift)... Could we connect for a brief 10 minute call this week to lock in a date for a virtual campus drive?",
+    "label_should_reply": true,
+    "label_intent": "hiring",
+    "label_genuine": true,
+    "label_draft_variant": "hiring",
+    "label_notes": "Reply. Genuine campus hiring interest from company domain (Codeyoung). On-season (no off-batch years mentioned). Use standard hiring draft: portal + JNF + looping contact."
+  },
+  {
+    "example_id": "rithwik_civil_get_offbatch_hire",
+    "sender_name": "Rajesh Pakkurthi",
+    "sender_email": "rajesh.pakkurthi@rithwikprojects.com",
+    "sender_domain": "rithwikprojects.com",
+    "subject": "Campus Recruitment Requirement – B.Tech Civil Engineering Freshers (2024–2026 Batch) - Reg",
+    "body_snippet": "We are looking to recruit six (06) B.Tech Civil Engineering freshers from the 2024, 2025, and 2026 batches... Position: Graduate Engineer Trainee (Civil)... Eligible Batches: 2024, 2025 & 2026",
+    "label_should_reply": true,
+    "label_intent": "hiring",
+    "label_genuine": true,
+    "label_draft_variant": "hiring_off_batch",
+    "label_notes": "REPLY — genuine company campus-recruitment interest but OFF-BATCH. Batches 2024-2026 for FTE/GET = alumni for this season. Even though wrong institution name (JSS Academy copy-paste), still treat as hiring outreach that needs season clarification."
+  },
+  {
+    "example_id": "timesinternet_hackathon_promo",
+    "sender_name": "Sapana Sengar",
+    "sender_email": "sapana.sengar@timesinternet.in",
+    "sender_domain": "timesinternet.in",
+    "subject": "Re: Request to Share with Your Students – National-Level Hackathons with ₹2,00,000 Prize Pool",
+    "body_snippet": "(Hackathon / competition promotion for students)",
+    "label_should_reply": false,
+    "label_intent": "iitd_notices",
+    "label_genuine": true,
+    "label_draft_variant": null,
+    "label_notes": "NO REPLY. Hackathon/competition promotion. Move to IITD NOTICES folder for later forwarding via alumni/student notices. Not facilitated by OCS."
+  }
+]

@@ -38,7 +38,7 @@ load_dotenv()
 
 from email_fetcher import EmailRecord, fetch_recent_emails, parse_email, is_already_replied
 from classify import classify_email, ClassificationResult
-from draft_reply import generate_hiring_reply, generate_query_reply, DraftReply
+from draft_reply import generate_hiring_reply, generate_hiring_off_batch_reply, generate_query_reply, DraftReply
 from save_draft import save_draft_to_imap, save_draft_to_file
 
 BASE_DIR = Path(__file__).parent
@@ -123,6 +123,7 @@ def _log_results(results: list[TriageResult], log_path: Path) -> None:
                 "spam_confidence": r.classification.spam_confidence,
                 "spam_reason": r.classification.spam_reason,
                 "domain_blocked": r.classification.domain_blocked,
+                "draft_variant": r.classification.draft_variant,
                 "skipped": r.classification.skipped,
                 "skip_reason": r.classification.skip_reason,
             },
@@ -144,8 +145,10 @@ def _print_summary(results: list[TriageResult]) -> None:
     skipped = sum(1 for r in results if r.classification.skipped)
     hiring = sum(1 for r in results if r.classification.intent == "hiring")
     genuine = sum(1 for r in results if r.classification.intent == "hiring" and r.classification.is_genuine)
+    off_batch = sum(1 for r in results if r.classification.draft_variant == "hiring_off_batch")
     spam = sum(1 for r in results if r.classification.intent == "hiring" and r.classification.is_genuine is False)
     queries = sum(1 for r in results if r.classification.intent == "query")
+    notices = sum(1 for r in results if r.classification.intent == "iitd_notices")
     non_rel = sum(1 for r in results if r.classification.intent == "non_relevant")
     drafted = sum(1 for r in results if r.draft is not None)
     saved = sum(1 for r in results if r.draft_saved)
@@ -158,9 +161,11 @@ def _print_summary(results: list[TriageResult]) -> None:
     print(f"  Skipped (replies/threads): {skipped}")
     print(f"  ---")
     print(f"  Hiring emails:            {hiring}")
-    print(f"    Genuine:                {genuine}")
+    print(f"    Genuine (on-season):    {genuine - off_batch}")
+    print(f"    Genuine (off-batch):    {off_batch}")
     print(f"    Spam/blocked:           {spam}")
     print(f"  Query emails:             {queries}")
+    print(f"  IITD Notices:             {notices}")
     print(f"  Non-relevant:             {non_rel}")
     print(f"  ---")
     print(f"  Drafts generated:         {drafted}")
@@ -223,6 +228,7 @@ def run_triage(
     print(f"Found {len(emails)} emails to process\n")
 
     results = []
+    seen_senders: dict[str, str] = {}  # sender_email -> subject (batch dedup)
 
     drafts_folder = config.get("imap", {}).get("drafts_folder", "OCS-Triage-Drafts")
     check_sent = not offline
@@ -256,6 +262,25 @@ def run_triage(
                     ))
                     continue
 
+            # NeMo input rails: check for prompt injection in email body
+            try:
+                from ocs_guardrails import check_input_rails
+                if not check_input_rails(email.body):
+                    print(f"  -> BLOCKED by input rails (possible prompt injection)")
+                    results.append(TriageResult(
+                        email=email,
+                        classification=ClassificationResult(
+                            intent="blocked",
+                            intent_confidence=1.0,
+                            intent_reason="Blocked by NeMo input rails (adversarial content detected)",
+                            skipped=True,
+                            skip_reason="Input rails blocked",
+                        ),
+                    ))
+                    continue
+            except (ImportError, Exception):
+                pass
+
             classification = classify_email(
                 sender=email.sender_raw,
                 sender_domain=email.sender_domain,
@@ -273,20 +298,47 @@ def run_triage(
 
             result = TriageResult(email=email, classification=classification)
 
+            # Batch deduplication: skip draft if same sender already processed
+            dedup_key = email.sender_email.lower().strip()
+            if dedup_key and dedup_key in seen_senders and classification.intent in ("hiring", "query"):
+                prev_subj = seen_senders[dedup_key]
+                print(f"  -> DEDUP: Same sender already processed (prev: '{prev_subj[:40]}'), skipping draft")
+                results.append(result)
+                continue
+            if dedup_key and classification.intent in ("hiring", "query"):
+                seen_senders[dedup_key] = email.subject or ""
+
             if not dry_run and not classification.skipped:
                 draft = None
 
-                if classification.intent == "hiring" and classification.is_genuine:
-                    draft = generate_hiring_reply(
-                        sender_raw=email.sender_raw,
-                        sender_email=email.sender_email,
-                        subject=email.subject,
-                        body=email.body,
-                        message_id=email.message_id,
-                        references=email.references,
-                        date=email.date,
-                        config=config,
-                    )
+                if classification.intent == "iitd_notices":
+                    print(f"  -> IITD NOTICES: will be moved to notices folder")
+                    result.draft = None
+
+                elif classification.intent == "hiring" and classification.is_genuine:
+                    if classification.draft_variant == "hiring_off_batch":
+                        draft = generate_hiring_off_batch_reply(
+                            sender_raw=email.sender_raw,
+                            sender_email=email.sender_email,
+                            subject=email.subject,
+                            body=email.body,
+                            message_id=email.message_id,
+                            references=email.references,
+                            date=email.date,
+                            config=config,
+                        )
+                        print(f"  -> OFF-BATCH hiring: season clarification reply generated")
+                    else:
+                        draft = generate_hiring_reply(
+                            sender_raw=email.sender_raw,
+                            sender_email=email.sender_email,
+                            subject=email.subject,
+                            body=email.body,
+                            message_id=email.message_id,
+                            references=email.references,
+                            date=email.date,
+                            config=config,
+                        )
 
                 elif classification.intent == "query":
                     try:
@@ -326,6 +378,20 @@ def run_triage(
                             save_draft_to_file(draft, str(BASE_DIR / "draft_replies_fallback.json"))
                             result.draft_saved = True
                             print(f"  -> Fallback: draft saved to local file")
+
+                elif classification.intent == "iitd_notices" and not offline:
+                    notices_folder = config.get("imap", {}).get("notices_folder", "IITD-Notices")
+                    try:
+                        from email_fetcher import move_to_folder
+                        moved = move_to_folder(email.message_id, notices_folder)
+                        if moved:
+                            print(f"  -> Moved to {notices_folder} folder")
+                        else:
+                            print(f"  -> NOTE: Could not move to {notices_folder} (no message_id or move failed)")
+                    except (ImportError, AttributeError):
+                        print(f"  -> NOTE: move_to_folder not available; tag for manual move to {notices_folder}")
+                    except Exception as e:
+                        print(f"  -> WARNING: Failed to move to {notices_folder}: {e}")
 
             results.append(result)
 

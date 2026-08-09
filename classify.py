@@ -1,10 +1,11 @@
 """
-Two-stage email classification using Ollama (local LLM).
+Two-stage email classification using LangChain + Ollama.
 
-Stage 1: Intent classification (hiring / query / non_relevant)
+Stage 1: Intent classification (hiring / query / iitd_notices / non_relevant)
 Stage 2: Spam filter for hiring emails (genuine / spam)
 
-Also includes rule-based pre-filters (domain checks etc.).
+Uses ChatPromptTemplate + PydanticOutputParser for structured, reliable output.
+Also includes rule-based pre-filters (domain checks, off-batch detection).
 """
 
 from __future__ import annotations
@@ -16,9 +17,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-import requests
 import yaml
 from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import JsonOutputParser
+
+from llm import get_llm_with_retry
 
 load_dotenv()
 
@@ -38,54 +44,75 @@ def _load_prompt(name: str) -> str:
         return f.read()
 
 
+# ─── Pydantic schemas for structured output ──────────────────────────────────
+
+class IntentClassification(BaseModel):
+    """Schema for email intent classification output."""
+    category: str = Field(description="One of: hiring, query, iitd_notices, non_relevant")
+    confidence: float = Field(description="Confidence score between 0.0 and 1.0")
+    reason: str = Field(description="One-line explanation for the classification")
+
+
+class SpamClassification(BaseModel):
+    """Schema for spam/genuine classification output."""
+    verdict: str = Field(description="One of: genuine, spam")
+    confidence: float = Field(description="Confidence score between 0.0 and 1.0")
+    reason: str = Field(description="One-line explanation for the verdict")
+
+
 @dataclass
 class ClassificationResult:
-    intent: str  # hiring, query, non_relevant
+    intent: str  # hiring, query, iitd_notices, non_relevant
     intent_confidence: float
     intent_reason: str
-    is_genuine: Optional[bool] = None  # only set for hiring emails
+    is_genuine: Optional[bool] = None
     spam_confidence: Optional[float] = None
     spam_reason: Optional[str] = None
     domain_blocked: bool = False
     skipped: bool = False
     skip_reason: str = ""
+    draft_variant: str = ""  # hiring, hiring_off_batch, query, iitd_notices
 
 
-def _call_ollama(prompt: str, model: str, host: str, timeout: int = 120) -> str:
-    """Send a prompt to the local Ollama server and return the response text."""
-    url = f"{host}/api/generate"
-    payload = {
-        "model": model,
-        "prompt": prompt,
-        "stream": False,
-        "options": {
-            "temperature": 0.1,
-            "num_predict": 256,
-        },
-    }
-    try:
-        resp = requests.post(url, json=payload, timeout=timeout)
-        resp.raise_for_status()
-        return resp.json().get("response", "").strip()
-    except requests.exceptions.ConnectionError:
-        raise ConnectionError(
-            f"Cannot connect to Ollama at {host}. "
-            "Make sure Ollama is running: `ollama serve`"
-        )
-    except Exception as e:
-        raise RuntimeError(f"Ollama request failed: {e}")
+# ─── LangChain chain builders ────────────────────────────────────────────────
+
+def _build_intent_chain():
+    """Build the intent classification chain with structured output parsing."""
+    prompt_text = _load_prompt("classify_intent")
+    prompt = ChatPromptTemplate.from_template(prompt_text)
+    llm = get_llm_with_retry(temperature=0.1, num_predict=1024)
+    parser = JsonOutputParser(pydantic_object=IntentClassification)
+    return prompt | llm | parser
 
 
-def _extract_json(text: str) -> dict:
-    """Extract the first JSON object from LLM response text."""
-    match = re.search(r"\{[^{}]*\}", text, re.DOTALL)
+def _build_spam_chain():
+    """Build the spam classification chain with structured output parsing."""
+    prompt_text = _load_prompt("classify_spam")
+    prompt = ChatPromptTemplate.from_template(prompt_text)
+    llm = get_llm_with_retry(temperature=0.1, num_predict=1024)
+    parser = JsonOutputParser(pydantic_object=SpamClassification)
+    return prompt | llm | parser
+
+
+# ─── Parsing helpers ──────────────────────────────────────────────────────────
+
+def _clean_llm_response(text: str) -> str:
+    """Strip Qwen3 thinking tags and clean response."""
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    return cleaned if cleaned else text
+
+
+def _extract_json_fallback(text: str) -> dict:
+    """Fallback JSON extraction when parser fails."""
+    cleaned = _clean_llm_response(text)
+    match = re.search(r"\{[^{}]*\}", cleaned, re.DOTALL)
     if match:
         try:
             return json.loads(match.group())
         except json.JSONDecodeError:
             pass
     try:
-        return json.loads(text)
+        return json.loads(cleaned)
     except json.JSONDecodeError:
         return {}
 
@@ -95,6 +122,8 @@ def _truncate_body(body: str, max_chars: int = 1500) -> str:
         return body
     return body[:max_chars] + "\n[... truncated ...]"
 
+
+# ─── Classification functions ─────────────────────────────────────────────────
 
 def is_domain_blocked(domain: str, blocked_domains: list[str]) -> bool:
     """Check if sender's email domain is a free/personal email provider."""
@@ -106,31 +135,52 @@ def classify_intent(
     subject: str,
     body: str,
     *,
-    model: str,
-    host: str,
+    model: str = "",
+    host: str = "",
     max_body_chars: int = 1500,
     timeout: int = 120,
 ) -> tuple[str, float, str]:
     """
-    Stage 1: Classify email intent as hiring/query/non_relevant.
+    Stage 1: Classify email intent using LangChain chain.
     Returns (category, confidence, reason).
     """
-    prompt_template = _load_prompt("classify_intent")
-    prompt = prompt_template.format(
-        sender=sender,
-        subject=subject or "(no subject)",
-        body=_truncate_body(body, max_body_chars),
-    )
+    chain = _build_intent_chain()
 
-    raw_response = _call_ollama(prompt, model, host, timeout)
-    parsed = _extract_json(raw_response)
+    try:
+        result = chain.invoke({
+            "sender": sender,
+            "subject": subject or "(no subject)",
+            "body": _truncate_body(body, max_body_chars),
+        })
+        if isinstance(result, dict):
+            parsed = result
+        else:
+            parsed = _extract_json_fallback(str(result))
+    except Exception as e:
+        # Fallback: try raw LLM call and parse manually
+        try:
+            from llm import get_llm
+            llm = get_llm(temperature=0.1, num_predict=1024)
+            prompt_text = _load_prompt("classify_intent")
+            formatted = prompt_text.format(
+                sender=sender,
+                subject=subject or "(no subject)",
+                body=_truncate_body(body, max_body_chars),
+            )
+            response = llm.invoke(formatted)
+            raw_text = response.content if hasattr(response, 'content') else str(response)
+            parsed = _extract_json_fallback(raw_text)
+        except Exception:
+            parsed = {}
 
     category = parsed.get("category", "non_relevant").lower().strip()
     if category.startswith("hir"):
         category = "hiring"
     elif category.startswith("quer"):
         category = "query"
-    elif category not in ("hiring", "query", "non_relevant"):
+    elif "notice" in category or category.startswith("iitd"):
+        category = "iitd_notices"
+    elif category not in ("hiring", "query", "iitd_notices", "non_relevant"):
         category = "non_relevant"
 
     confidence = float(parsed.get("confidence", 0.5))
@@ -144,8 +194,8 @@ def classify_spam(
     subject: str,
     body: str,
     *,
-    model: str,
-    host: str,
+    model: str = "",
+    host: str = "",
     max_body_chars: int = 1500,
     timeout: int = 120,
 ) -> tuple[str, float, str]:
@@ -153,15 +203,33 @@ def classify_spam(
     Stage 2: For hiring emails, classify as genuine or spam.
     Returns (verdict, confidence, reason).
     """
-    prompt_template = _load_prompt("classify_spam")
-    prompt = prompt_template.format(
-        sender=sender,
-        subject=subject or "(no subject)",
-        body=_truncate_body(body, max_body_chars),
-    )
+    chain = _build_spam_chain()
 
-    raw_response = _call_ollama(prompt, model, host, timeout)
-    parsed = _extract_json(raw_response)
+    try:
+        result = chain.invoke({
+            "sender": sender,
+            "subject": subject or "(no subject)",
+            "body": _truncate_body(body, max_body_chars),
+        })
+        if isinstance(result, dict):
+            parsed = result
+        else:
+            parsed = _extract_json_fallback(str(result))
+    except Exception:
+        try:
+            from llm import get_llm
+            llm = get_llm(temperature=0.1, num_predict=1024)
+            prompt_text = _load_prompt("classify_spam")
+            formatted = prompt_text.format(
+                sender=sender,
+                subject=subject or "(no subject)",
+                body=_truncate_body(body, max_body_chars),
+            )
+            response = llm.invoke(formatted)
+            raw_text = response.content if hasattr(response, 'content') else str(response)
+            parsed = _extract_json_fallback(raw_text)
+        except Exception:
+            parsed = {}
 
     verdict = parsed.get("verdict", "spam").lower().strip()
     if verdict.startswith("gen"):
@@ -173,6 +241,64 @@ def classify_spam(
     reason = parsed.get("reason", "No reason provided")
 
     return verdict, confidence, reason
+
+
+def _detect_off_batch(subject: str, body: str, config: dict) -> bool:
+    """
+    Detect if a hiring email targets batches outside the current OCS season.
+
+    Season 2026-27 rules:
+    - Internship: graduating 2026 batch only
+    - Placement/FTE: graduating 2027 batch only
+    - Any explicit mention of earlier batches (2024, 2025) for FTE/placement = off-batch
+    - 2026 batch for FTE/placement (not internship) = off-batch
+    """
+    text = f"{subject} {body}".lower()
+
+    off_batch_years = {"2024", "2025"}
+    fte_keywords = {
+        "immediate joining", "immediate hire", "join immediately",
+        "pass-out", "pass out", "passout", "fresher",
+        "graduate engineer trainee", "get ", "full-time", "full time",
+        "experienced hire",
+    }
+
+    season_refs = re.findall(r"(?:season|session|placement)\s*\d{4}\s*[-–]\s*\d{2,4}", text)
+    cleaned_text = text
+    for ref in season_refs:
+        cleaned_text = cleaned_text.replace(ref, "")
+
+    batch_contexts = re.findall(
+        r"(?:batch|pass[- ]?out|graduating|eligible\s+batch|batches?)[:\s]*.*?(\d{4})", cleaned_text
+    )
+    explicit_batch_years = set(batch_contexts)
+
+    standalone_years = set()
+    for year in ["2022", "2023", "2024", "2025", "2026"]:
+        if year in cleaned_text:
+            standalone_years.add(year)
+
+    found_years = explicit_batch_years | standalone_years
+    if not found_years:
+        return False
+
+    has_fte_signal = any(kw in text for kw in fte_keywords)
+
+    explicitly_off = found_years & off_batch_years
+    if explicitly_off and has_fte_signal:
+        return True
+
+    if "2026" in found_years and has_fte_signal:
+        if "2027" not in text and "intern" not in text:
+            return True
+
+    batch_range_pattern = re.findall(r"(\d{4})\s*[-–/&]\s*(\d{4})", cleaned_text)
+    for start, end in batch_range_pattern:
+        s, e = int(start), int(end)
+        if s >= 2020 and e >= 2020 and s < 2027 and e <= 2026 and has_fte_signal:
+            return True
+
+    return False
 
 
 def classify_email(
@@ -188,14 +314,14 @@ def classify_email(
     Full two-stage classification pipeline for a single email.
 
     Skips emails that are replies (already being handled).
-    Stage 1: intent classification.
+    Stage 1: intent classification via LangChain chain.
     Stage 2 (hiring only): domain check + spam filter.
     """
     if config is None:
         config = _load_config()
 
     ollama_cfg = config.get("ollama", {})
-    model = ollama_cfg.get("model", "phi3:mini")
+    model = ollama_cfg.get("model", "qwen3:8b")
     host = ollama_cfg.get("host", "http://localhost:11434")
     timeout = ollama_cfg.get("timeout", 120)
     class_cfg = config.get("classification", {})
@@ -222,6 +348,14 @@ def classify_email(
         intent_reason=intent_reason,
     )
 
+    if intent == "iitd_notices":
+        result.draft_variant = "iitd_notices"
+        return result
+
+    if intent == "query":
+        result.draft_variant = "query"
+        return result
+
     if intent != "hiring":
         return result
 
@@ -240,6 +374,12 @@ def classify_email(
     result.is_genuine = (verdict == "genuine")
     result.spam_confidence = spam_conf
     result.spam_reason = spam_reason
+
+    if result.is_genuine:
+        if _detect_off_batch(subject, body, config):
+            result.draft_variant = "hiring_off_batch"
+        else:
+            result.draft_variant = "hiring"
 
     return result
 

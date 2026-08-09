@@ -1,0 +1,142 @@
+[
+  {
+    "query": "What is the IBTO policy for 2026-27?",
+    "expected_sources": ["Policy for IBTO 2026-27"],
+    "expected_keywords_in_chunk": ["industry based training", "IBTO"]
+  },
+  {
+    "query": "When do placement interviews start?",
+    "expected_sources": ["OCS Timeline_2026_27_v2"],
+    "expected_keywords_in_chunk": ["December", "Phase 1", "placement"]
+  },
+  {
+    "query": "How do we register on the OCS portal as a recruiter?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["register", "portal", "recruiter"]
+  },
+  {
+    "query": "What is the process for PPO and PPI?",
+    "expected_sources": ["2026-27_OCS-Student Placement Policy", "2026-27_OCS-Student Internship Policy"],
+    "expected_keywords_in_chunk": ["PPO", "PPI", "pre-placement"]
+  },
+  {
+    "query": "What are the AIPC guidelines for recruiters?",
+    "expected_sources": ["AIPC_Guidelines_for recruiters 2023"],
+    "expected_keywords_in_chunk": ["AIPC", "guideline"]
+  },
+  {
+    "query": "When does internship pre-process start?",
+    "expected_sources": ["OCS Timeline_2026_27_v2"],
+    "expected_keywords_in_chunk": ["internship", "July", "pre-process"]
+  },
+  {
+    "query": "What is the blackout period for students?",
+    "expected_sources": ["OCS Timeline_2026_27_v2", "2026-27_OCS-Student Placement Policy"],
+    "expected_keywords_in_chunk": ["blackout", "November"]
+  },
+  {
+    "query": "How to create a JNF on the portal?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL"],
+    "expected_keywords_in_chunk": ["JNF", "job notification", "form"]
+  },
+  {
+    "query": "How to create an INF for internships?",
+    "expected_sources": ["Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["INF", "internship notification", "form"]
+  },
+  {
+    "query": "What is the minimum CTC or stipend requirement?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["CTC", "stipend", "minimum"]
+  },
+  {
+    "query": "Can a company conduct a PPT before registering?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["PPT", "pre-placement talk", "registr"]
+  },
+  {
+    "query": "What are the rules for slot allocation during placement?",
+    "expected_sources": ["2026-27_OCS-Student Placement Policy", "Placement Policy for recruiters 2025-26_FINAL"],
+    "expected_keywords_in_chunk": ["slot", "allocation"]
+  },
+  {
+    "query": "What is the policy for deferred joining?",
+    "expected_sources": ["2026-27_OCS-Student Placement Policy", "Placement Policy for recruiters 2025-26_FINAL"],
+    "expected_keywords_in_chunk": ["defer", "joining"]
+  },
+  {
+    "query": "How many days of internship are required?",
+    "expected_sources": ["2026-27_OCS-Student Internship Policy", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["days", "duration", "weeks"]
+  },
+  {
+    "query": "What happens if a company revokes an offer?",
+    "expected_sources": ["2026-27_OCS-Student Placement Policy", "Placement Policy for recruiters 2025-26_FINAL"],
+    "expected_keywords_in_chunk": ["revoke", "offer", "withdraw"]
+  },
+  {
+    "query": "When does company registration open?",
+    "expected_sources": ["OCS Timeline_2026_27_v2"],
+    "expected_keywords_in_chunk": ["registration", "June", "open"]
+  },
+  {
+    "query": "What are the placement phases and timeline?",
+    "expected_sources": ["OCS Timeline_2026_27_v2", "2026-27_OCS-Student Placement Policy"],
+    "expected_keywords_in_chunk": ["phase", "December", "January"]
+  },
+  {
+    "query": "Is there a policy for PhD student placement?",
+    "expected_sources": ["PhD Student Placement Policy 2025-26"],
+    "expected_keywords_in_chunk": ["PhD", "doctoral"]
+  },
+  {
+    "query": "What are the training instructions for OCS team?",
+    "expected_sources": ["Training Instructions"],
+    "expected_keywords_in_chunk": ["training", "instruction"]
+  },
+  {
+    "query": "Can recruiters conduct online interviews?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["online", "interview", "virtual"]
+  },
+  {
+    "query": "What documents does a recruiter need to submit?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["document", "submit", "form"]
+  },
+  {
+    "query": "What is the UG placement brochure about?",
+    "expected_sources": ["2027 - PLACEMENT 2027 (UG)"],
+    "expected_keywords_in_chunk": ["placement", "UG", "undergraduate"]
+  },
+  {
+    "query": "What is the process for shortlisting students?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["shortlist", "student", "selection"]
+  },
+  {
+    "query": "When do internship interviews begin in 2026?",
+    "expected_sources": ["OCS Timeline_2026_27_v2"],
+    "expected_keywords_in_chunk": ["August", "internship", "interview"]
+  },
+  {
+    "query": "What are the rules around dream and super-dream offers?",
+    "expected_sources": ["2026-27_OCS-Student Placement Policy"],
+    "expected_keywords_in_chunk": ["dream", "super"]
+  },
+  {
+    "query": "How does the waitlist process work?",
+    "expected_sources": ["2026-27_OCS-Student Placement Policy"],
+    "expected_keywords_in_chunk": ["waitlist", "wait"]
+  },
+  {
+    "query": "What contact emails does OCS have for different queries?",
+    "expected_sources": ["OCS Timeline_2026_27_v2", "Placement Policy for recruiters 2025-26_FINAL"],
+    "expected_keywords_in_chunk": ["placement@iitd", "internship_ocs", "email", "contact"]
+  },
+  {
+    "query": "Can a recruiter hire for both internship and full-time in the same visit?",
+    "expected_sources": ["Placement Policy for recruiters 2025-26_FINAL", "Recruiter_Internship_Policy_2025-26_Final"],
+    "expected_keywords_in_chunk": ["internship", "full-time", "both"]
+  }
+]
