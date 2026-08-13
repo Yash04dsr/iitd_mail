@@ -15,7 +15,8 @@ from_address: "ch7221496@iitd.ac.in"
 
 # Ollama LLM settings
 ollama:
-  model: qwen3:8b
+  model: qwen3:8b           # Primary model for reply generation + classification fallback
+  fast_model: qwen3:1.7b    # Fast model for initial classification (~4.7x faster on CPU)
   host: http://localhost:11434
   timeout: 120
 

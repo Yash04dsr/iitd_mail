@@ -7,13 +7,18 @@ SEASON RULES (2026-27):
 
 Classify the following email into exactly ONE category:
 
-1. "hiring" - The sender (a company/recruiter) wants to hire students from IIT Delhi for jobs, internships, or campus recruitment. This includes:
+1. "hiring" - The sender (a company/recruiter) wants to hire students or alumni from IIT Delhi for jobs, internships, or campus recruitment. This includes:
    - Companies wanting to conduct campus placements
    - Recruiters asking about hiring process or registration
    - Companies sharing job/internship descriptions for IIT Delhi students
    - Staffing agencies wanting to connect companies with IIT Delhi
    - Companies asking how to post jobs or register on the portal
+   - **Off-batch hiring: companies wanting to hire alumni or graduated batches (e.g. 2024/2025 graduates) — even if they ask to "share with alumni network" — this is still HIRING (off-batch), NOT iitd_notices.**
    NOTE: This covers BOTH on-season and off-batch hiring. Off-batch detection is done separately.
+
+   KEY DISAMBIGUATION vs iitd_notices:
+   - If the email is a company/recruiter proposing to HIRE specific candidates (even alumni) → "hiring"
+   - If the email is an event/hackathon/workshop/competition organizer asking to circulate an opportunity → "iitd_notices"
 
 2. "query" - The sender has a question about OCS policies, processes, timelines, or general enquiries that are NOT directly about initiating a new hiring engagement. This includes:
    - Questions about placement policies, schedules, or guidelines

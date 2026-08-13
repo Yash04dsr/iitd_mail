@@ -297,36 +297,67 @@ def _extract_opportunity_context(subject: str, body: str) -> str:
 
 
 def _strip_llm_signoff(text: str) -> str:
-    """Remove any sign-off the LLM generated so we can append our standard one."""
+    """Remove any sign-off the LLM generated so we can append our standard one.
+
+    Uses two matchers:
+    - STRONG markers (unambiguous sign-off keywords) — match anywhere in a line
+    - WEAK markers (mentions of IIT Delhi / OCS, common in body text) — match only
+      when they START the line, to avoid stripping content sentences like
+      "Thank you for reaching out to the Office of Career Services...".
+
+    Also skips the strip entirely if it would delete >70% of the content,
+    which indicates the matcher misfired (LLM output was mostly body).
+    """
     text = re.sub(
         r"\[.*?(?:Table|Timeline|Not included|placeholder).*?\]",
         "", text, flags=re.IGNORECASE,
     )
     lines = text.rstrip().splitlines()
+    strong_markers = (
+        "warm regards", "best regards", "kind regards", "sincerely",
+        "regards,", "thanks,", "thank you,",
+        "[your name]", "[your position]", "[signature]",
+    )
+    weak_line_starts = (
+        "office of career", "ocs iit", "iit delhi", "career services,",
+        "contact:", "linkedin:", "+91",
+    )
+
     cut = len(lines)
-    for i in range(len(lines) - 1, max(len(lines) - 8, -1), -1):
+    # Only scan the LAST 6 lines (sign-offs are always at the tail)
+    for i in range(len(lines) - 1, max(len(lines) - 6, -1), -1):
         low = lines[i].strip().lower()
-        if any(low.startswith(s) or s in low for s in (
-            "warm regards", "best regards", "regards", "thanks",
-            "office of career", "contact:", "linkedin:", "+91",
-            "ocs iit", "[your name]", "[your position]",
-            "iit delhi", "career services",
-        )):
-            cut = i
-        elif not low:
+        if not low:
             continue
+        is_strong = any(s in low for s in strong_markers)
+        is_weak = any(low.startswith(s) for s in weak_line_starts)
+        if is_strong or is_weak:
+            cut = i
         else:
             break
-    return "\n".join(lines[:cut]).rstrip()
+
+    stripped = "\n".join(lines[:cut]).rstrip()
+
+    # Safety net: if stripping deleted too much, keep the original.
+    # A legitimate sign-off strip removes <30% of the content.
+    if len(text.strip()) > 200 and len(stripped) < len(text.strip()) * 0.3:
+        return text.rstrip()
+
+    return stripped
 
 
 # ─── LCEL Chain for Hiring Reply Generation ───────────────────────────────────
 
 def _build_hiring_chain(prompt_name: str):
-    """Build an LCEL chain for hiring reply generation."""
+    """Build an LCEL chain for hiring reply generation.
+
+    num_predict=2048 is required because Qwen3's "thinking" mode consumes
+    up to ~500 tokens of internal reasoning BEFORE emitting content.
+    With num_predict=512, we'd get near-empty replies (already seen in prod).
+    """
     prompt_text = _load_prompt(prompt_name)
     prompt = ChatPromptTemplate.from_template(prompt_text)
-    llm = get_llm_creative_with_retry(temperature=0.3, num_predict=512)
+    llm = get_llm_creative_with_retry(temperature=0.3, num_predict=2048)
     parser = StrOutputParser()
     strip_tags = RunnableLambda(_strip_think_tags)
 
