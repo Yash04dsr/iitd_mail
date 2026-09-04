@@ -1,0 +1,55 @@
+# Recruiter registration → JNF/INF follow-up
+# Token lives in OCS_BEARER_TOKEN (never commit it).
+
+ocs:
+  base_url: "https://ocs.iitd.ac.in/api"
+  recruiters_path: "/admin/recruiters"
+  profiles_path: "/staff/profiles"
+  session_code: "P2027"
+  archived: false
+
+# Idle before the weekday 10:00 IST send.
+# Tue–Fri: exactly idle_days (3) ago.
+# Monday also includes monday_extra_days so Wed/Thu (weekend) are not missed.
+# No Saturday / Sunday sends.
+window:
+  idle_days: 3
+  monday_extra_days: [4, 5]
+
+# A recruiter is a follow-up target if they have no matching P2027 JNF/INF.
+# Set include_initiated_only: true to also nudge people who opened a form
+# but never reached in-progress / frozen / shortlisted.
+match:
+  include_initiated_only: false
+
+links:
+  portal: "https://ocs.iitd.ac.in/portal/recruiter/auth"
+  tutorial: "https://owncloud.iitd.ac.in/nextcloud/index.php/s/8WAXMCBZ63zqiaP"
+  # Recruiter slot / PPT booking page. Leave blank to omit that paragraph.
+  slot_booking: ""
+
+mail:
+  subject: "INF/JNF pending after OCS registration | IIT Delhi"
+  # Extra CC besides the assigned CTM/EXE. placement@ is added automatically
+  # when mail is not already sent from that address.
+  extra_cc: "ee3231196@iitd.ac.in"
+  tracker_file: "ocs_followup_tracker.json"
+  drafts_folder: "OCS-Recruiter-Followup-Drafts"
+
+smtp:
+  host: "smtp.iitd.ac.in"
+  port: 465
+
+# Local-network coordinator / CTM portal (python3 run_ocs_portal.py)
+portal:
+  host: "0.0.0.0"
+  port: 5050
+  session_minutes: 480
+  # One outreach per normalised company name per season (P2027).
+  one_mail_per_company: true
+  desk_from: "placement@iitd.ac.in"
+  # Extra aliases: "steel authority of india" and "sail" are treated as one house.
+  company_aliases:
+    sail: "steel authority"
+    steel authority of india: "steel authority"
+    steel authority of india ltd: "steel authority"

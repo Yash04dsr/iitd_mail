@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ocs-portal-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ocs
+      POSTGRES_PASSWORD: ocs
+      POSTGRES_DB: ocs_portal
+    ports:
+      - "5433:5432"
+    volumes:
+      - ocs_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ocs -d ocs_portal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  portal:
+    build:
+      context: .
+      # Optional: HTTP_PROXY / HTTPS_PROXY from the host env (campus filters)
+      args:
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+    image: ocs-manage-recruiter:local
+    pull_policy: never
+    container_name: ocs-manage-recruiter
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${OCS_PORTAL_PORT:-5050}:5050"
+    environment:
+      OCS_SSL_VERIFY: "${OCS_SSL_VERIFY:-0}"
+      OCS_PORTAL_HOST: "0.0.0.0"
+      OCS_PORTAL_PORT: "5050"
+      DATABASE_URL: "postgresql://ocs:ocs@db:5432/ocs_portal"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+
+volumes:
+  ocs_pg_data:

@@ -5,3 +5,7 @@ requests>=2.31.0
 openpyxl>=3.1.0
 pdfminer.six>=20231228
 numpy>=1.24.0
+flask>=3.0.0
+cryptography>=42.0.0
+psycopg[binary]>=3.1.0
+

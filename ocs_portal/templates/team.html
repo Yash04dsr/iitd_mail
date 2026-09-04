@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Team · {{ app_name }}{% endblock %}
+{% block body %}
+<h1>Team</h1>
+
+{% if invite_url %}
+<p class="invite">Share this link once:<br>{{ invite_url }}</p>
+{% endif %}
+
+<table>
+  <thead>
+    <tr><th>Name</th><th>Role</th><th>Phone</th><th>Kerberos</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.name }}<div class="small">{{ u.email }}</div></td>
+    <td>{{ role_labels.get(u.role, u.role) }}</td>
+    <td>{{ u.phone or '—' }}</td>
+    <td>{{ u.iitd_login }}</td>
+    <td>{% if u.status_label == 'removed' %}removed{% elif u.status_label == 'active' %}active{% else %}invite pending{% endif %}</td>
+    <td>
+      {% if u.email != current_user.email %}
+      <form action="{{ url_for('reinvite', email=u.email) }}" method="post" class="inline-form">
+        <button class="ghost" type="submit">New invite</button>
+      </form>
+      <form action="{{ url_for('remove_user', email=u.email) }}" method="post" class="inline-form">
+        <button class="ghost" type="submit">Remove</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<form method="post" class="card add-card">
+  <h2>Add person</h2>
+  <label>Name <input name="name" required></label>
+  <label>IITD email <input type="email" name="email" required></label>
+  <label>Kerberos id <input name="iitd_login" required></label>
+  <label>Phone <input name="phone" inputmode="tel" required placeholder="+91 …"></label>
+  <label>Role
+    <select name="role">
+      <option value="ctm">CTM</option>
+      <option value="exe">EXE</option>
+      <option value="coordinator">Coordinator</option>
+    </select>
+  </label>
+  <div class="actions"><button type="submit">Create invite</button></div>
+</form>
+{% endblock %}

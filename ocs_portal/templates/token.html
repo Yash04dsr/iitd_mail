@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}OCS · {{ app_name }}{% endblock %}
+{% block body %}
+<h1>OCS</h1>
+<p class="lede">Sign in with your OCS username and password, or paste a token if you already have one.</p>
+{% if ocs_saved %}
+<p class="flash ok">OCS is connected.</p>
+{% endif %}
+<form method="post" class="card" autocomplete="off">
+  <input type="hidden" name="action" value="fetch">
+  <label>OCS username <input name="ocs_username" value="{{ ocs_username }}" autocomplete="username"></label>
+  <label>OCS password <input type="password" name="ocs_password" autocomplete="current-password"></label>
+  <label>Or paste token <textarea name="token" rows="3" autocomplete="off"></textarea></label>
+  <div class="actions">
+    <button type="submit">Connect</button>
+    <button type="submit" name="action" value="clear" class="ghost">Disconnect</button>
+  </div>
+</form>
+{% endblock %}

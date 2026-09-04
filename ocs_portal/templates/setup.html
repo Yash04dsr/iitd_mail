@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Set up · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="auth">
+  <h1>Create coordinator</h1>
+  <form method="post" class="card" autocomplete="off">
+    <label>Name <input name="name" required></label>
+    <label>IITD email <input type="email" name="email" required></label>
+    <label>Phone <input name="phone" inputmode="tel" placeholder="+91 …"></label>
+    <label>Kerberos id <input name="iitd_login" placeholder="optional"></label>
+    <label>IITD webmail password <input type="password" name="iitd_password" placeholder="optional — connect later on Mail"></label>
+    <label>Portal password <input type="password" name="password" required minlength="8"></label>
+    <label>Confirm <input type="password" name="confirm" required minlength="8"></label>
+    <div class="actions"><button type="submit">Create account</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Mail · {{ app_name }}{% endblock %}
+{% block body %}
+<h1>Mail</h1>
+<p class="lede">Connect your mailbox here when you need to send. Sign out when you are done.</p>
+
+{% if is_coord %}
+<section class="card">
+  <h2>Desk mailbox</h2>
+  {% if mailbox.from_address %}
+  <p>From address on file: <strong>{{ mailbox.from_address }}</strong>{% if mailbox.smtp_login %} · login {{ mailbox.smtp_login }}{% endif %}.</p>
+  {% endif %}
+  {% if desk_ready %}
+  <p class="small">Desk mail is connected.</p>
+  {% else %}
+  <p class="small">Enter the desk mailbox password to send from placement@.</p>
+  {% endif %}
+  <form method="post" class="stack" autocomplete="off">
+    <input type="hidden" name="action" value="desk">
+    <label>From address <input name="from_address" value="{{ mailbox.from_address or default_from }}" required placeholder="placement@iitd.ac.in"></label>
+    <label>Login id <input name="smtp_login" value="{{ mailbox.smtp_login or '' }}" placeholder="placement"></label>
+    <label>Mailbox password <input type="password" name="smtp_password" required autocomplete="new-password"></label>
+    <div class="actions">
+      <button type="submit">{{ 'Connect desk mail' if not desk_ready else 'Update desk mail' }}</button>
+    </div>
+  </form>
+  {% if desk_ready %}
+  <form method="post" class="inline-form">
+    <input type="hidden" name="action" value="unlink_desk">
+    <button type="submit" class="ghost">Disconnect desk mail</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>My IITD mail</h2>
+  {% if personal_ready %}
+  <p>Connected for {{ current_user.email }}{% if current_user.iitd_login %} · {{ current_user.iitd_login }}{% endif %}.</p>
+  {% else %}
+  <p>Enter your Kerberos id and webmail password when you want to send from your own address.</p>
+  {% endif %}
+  <form method="post" class="stack" autocomplete="off">
+    <input type="hidden" name="action" value="personal">
+    <label>Kerberos id <input name="iitd_login" value="{{ current_user.iitd_login or '' }}" required></label>
+    <label>IITD webmail password <input type="password" name="iitd_password" required autocomplete="new-password"></label>
+    <div class="actions"><button type="submit">{{ 'Update connection' if personal_ready else 'Connect my mail' }}</button></div>
+  </form>
+  {% if personal_ready %}
+  <form method="post" class="inline-form">
+    <input type="hidden" name="action" value="unlink_personal">
+    <button type="submit" class="ghost">Disconnect</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

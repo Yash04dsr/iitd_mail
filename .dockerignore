@@ -1,0 +1,21 @@
+.git
+.venv
+.env
+__pycache__
+*.pyc
+*.json
+*.xlsx
+logs
+kb_index.npz
+DOC_FOR REFERENCE
+session_transcript.md
+iitd_win_wheels
+prompts
+classify.py
+draft_reply.py
+email_fetcher.py
+fetch_inbox_to_json.py
+json_to_excel.py
+knowledge_base.py
+run_triage.py
+save_draft.py

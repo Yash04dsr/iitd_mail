@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Join · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="auth">
+  <h1>Join</h1>
+  <p class="lede">{{ user.name }} · {{ user.email }}</p>
+  <form method="post" class="card" autocomplete="off">
+    <label>Phone <input name="phone" inputmode="tel" required value="{{ user.phone or '' }}"></label>
+    <label>IITD webmail password <input type="password" name="iitd_password" placeholder="optional — connect later on Mail"></label>
+    <label>Portal password <input type="password" name="password" required minlength="8"></label>
+    <label>Confirm <input type="password" name="confirm" required minlength="8"></label>
+    <div class="actions"><button type="submit">Continue</button></div>
+  </form>
+</div>
+{% endblock %}

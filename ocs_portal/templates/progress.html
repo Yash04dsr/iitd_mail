@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Progress · {{ app_name }}{% endblock %}
+{% block body %}
+<h1>Progress</h1>
+
+<div class="metrics metrics-block">
+  <div><b>{{ mine.sent }}</b><span>sent</span></div>
+  <div><b>{{ mine.skipped }}</b><span>skipped</span></div>
+  <div><b>{{ mine.pending }}</b><span>assigned</span></div>
+</div>
+
+{% if teams %}
+<table>
+  <thead><tr><th>Person</th><th>Role</th><th>Sent</th><th>Skipped</th><th>Assigned</th></tr></thead>
+  <tbody>
+  {% for m in teams %}
+  <tr>
+    <td>{{ m.name }}<div class="small">{{ m.email }}</div></td>
+    <td>{{ role_labels.get(m.role, m.role) }}</td>
+    <td>{{ m.sent }}</td>
+    <td>{{ m.skipped }}</td>
+    <td>{{ m.pending }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2 class="section-title">Company status</h2>
+<table>
+  <thead><tr><th>Company</th><th>Status</th><th>Remarks</th><th>Updated by</th></tr></thead>
+  <tbody>
+  {% for row in outreach %}
+  <tr>
+    <td>{{ row.display }}{% if row.assigned_name %}<div class="small">{{ row.assigned_name }}</div>{% endif %}</td>
+    <td>{{ row.outreach_label or status_labels.get(row.outreach_status, row.outreach_status) }}</td>
+    <td>{{ row.outreach_remarks }}</td>
+    <td>{{ row.outreach_by_name }}<div class="small">{{ row.outreach_at }}</div></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">No company status yet. Save one from the queue.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 class="section-title">Recent</h2>
+<table>
+  <thead><tr><th>When</th><th>Company</th><th>To</th><th>By</th><th></th></tr></thead>
+  <tbody>
+  {% for row in ledger %}
+  <tr>
+    <td>{{ row.sent_at }}</td>
+    <td>{{ row.company_name }}</td>
+    <td>{{ row.email }}{% if row.from_addr %}<div class="small">from {{ row.from_addr }}</div>{% endif %}</td>
+    <td>{{ row.sent_by_name }}</td>
+    <td>{{ row.status }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No activity yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

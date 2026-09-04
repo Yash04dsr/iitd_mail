@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Mailing status{% endblock %}
+{% block body %}
+<h1>Mailing status</h1>
+<p class="lede">Who mailed whom — so the same recruiter is not mailed twice.</p>
+<h2>Sends</h2>
+<table>
+  <tr><th>When</th><th>Company</th><th>To</th><th>By</th></tr>
+  {% for row in ledger %}
+  <tr>
+    <td>{{ row.sent_at }}</td>
+    <td>{{ row.company_name }}</td>
+    <td>{{ row.email }}</td>
+    <td>{{ row.sent_by_name }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">No mails sent from this portal yet.</td></tr>
+  {% endfor %}
+</table>
+<h2>Audit</h2>
+<table>
+  <tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr>
+  {% for row in audit %}
+  <tr>
+    <td>{{ row.at }}</td>
+    <td>{{ row.actor }}</td>
+    <td>{{ row.action }}</td>
+    <td>{{ row.detail }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

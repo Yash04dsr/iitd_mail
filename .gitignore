@@ -4,6 +4,8 @@ __pycache__/
 *.pyc
 .env
 .venv/
+ocs_portal_secret.key
+ocs_portal_state.json
 logs/
 kb_index.npz
 

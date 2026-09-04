@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Companies · {{ app_name }}{% endblock %}
+{% block body %}
+<h1>Companies</h1>
+<p class="lede">Partners and do-not-nudge houses are held back from the queue. Outreach status is updated on the queue.</p>
+<form method="post" class="card">
+  <label>Company name <input name="company_name" required></label>
+  <label>Relationship
+    <select name="relationship">
+      {% for r in relationships %}
+      <option value="{{ r }}">{{ r.replace('_', ' ') }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Preferred contact <input type="email" name="preferred_email"></label>
+  <label>Note <textarea name="note" rows="2"></textarea></label>
+  <div class="actions"><button type="submit">Save</button></div>
+</form>
+<table>
+  <thead><tr><th>Company</th><th>Relationship</th><th>Status</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for key, rec in records.items() %}
+  <tr>
+    <td>{{ rec.display or key }}<div class="small">{{ key }}</div></td>
+    <td>{{ (rec.relationship or 'standard').replace('_', ' ') }}</td>
+    <td>{{ status_labels.get(rec.outreach_status, rec.outreach_status or 'Not started') }}{% if rec.outreach_by_name %}<div class="small">{{ rec.outreach_by_name }}</div>{% endif %}</td>
+    <td>{{ rec.note }}{% if rec.outreach_remarks %}<div class="small">{{ rec.outreach_remarks }}</div>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">None yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

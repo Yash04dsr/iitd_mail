@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Sign in · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="auth">
+  <h1>Sign in</h1>
+  <form method="post" class="card">
+    <label>IITD email
+      <input type="email" name="email" required autocomplete="username">
+    </label>
+    <label>Portal password
+      <input type="password" name="password" required autocomplete="current-password">
+    </label>
+    <div class="actions">
+      <button type="submit">Continue</button>
+    </div>
+    <p class="form-note"><a href="{{ url_for('forgot') }}">Forgot password?</a></p>
+  </form>
+</div>
+{% endblock %}

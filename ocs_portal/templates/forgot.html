@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Reset password · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="auth">
+  <h1>Reset password</h1>
+  <p class="lede">Confirm with your IITD webmail password, then choose a new portal password.</p>
+  <form method="post" class="card" autocomplete="off">
+    <label>IITD email <input type="email" name="email" required autocomplete="username"></label>
+    <label>IITD webmail password <input type="password" name="iitd_password" required></label>
+    <label>New portal password <input type="password" name="password" required minlength="8"></label>
+    <label>Confirm <input type="password" name="confirm" required minlength="8"></label>
+    <div class="actions">
+      <button type="submit">Reset</button>
+    </div>
+    <p class="form-note"><a href="{{ url_for('login') }}">Back to sign in</a></p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,445 @@
+% OCS Manage Recruiter Portal - User Guide
+% Compile: xelatex ocs_manage_recruiter_guide.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{graphicx}
+
+\setmainfont{Avenir Next}[
+  UprightFont = * Regular,
+  BoldFont = * Demi Bold,
+  ItalicFont = * Italic,
+  BoldItalicFont = * Demi Bold Italic,
+]
+\setsansfont{Avenir Next}[
+  UprightFont = * Regular,
+  BoldFont = * Demi Bold,
+]
+
+\definecolor{ink}{HTML}{1A2332}
+\definecolor{muted}{HTML}{5A6577}
+\definecolor{navy}{HTML}{0E3A5C}
+\definecolor{teal}{HTML}{1F6F78}
+\definecolor{sand}{HTML}{F3F6F8}
+\definecolor{line}{HTML}{D5DEE6}
+\definecolor{ok}{HTML}{1B6B4A}
+\definecolor{warn}{HTML}{8A5A12}
+
+\color{ink}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=teal,
+  pdfauthor={OCS IIT Delhi},
+  pdftitle={OCS Manage Recruiter Portal - User Guide},
+  pdfsubject={Guide for coordinators, CTMs and EXEs},
+}
+
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}OCS Manage Recruiter Portal}
+\fancyhead[R]{\small\color{muted}IIT Delhi}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height \headrulewidth\hfill}}
+
+\titleformat{\section}
+  {\Large\bfseries\color{navy}}{\thesection}{0.75em}{}
+  [{\color{line}\titlerule[0.6pt]}]
+\titleformat{\subsection}
+  {\large\bfseries\color{teal}}{\thesubsection}{0.6em}{}
+
+\setlist[itemize]{leftmargin=1.2em, itemsep=0.28em, topsep=0.35em}
+\setlist[enumerate]{leftmargin=1.35em, itemsep=0.28em, topsep=0.35em}
+\setstretch{1.12}
+
+\newcommand{\note}[2]{%
+  \begin{tikzpicture}
+    \node[
+      draw=#1,
+      fill=sand,
+      line width=0.8pt,
+      rounded corners=3pt,
+      inner sep=11pt,
+      text width=\dimexpr\textwidth-26pt\relax,
+      align=left
+    ] {\color{ink}#2};
+  \end{tikzpicture}\par\vspace{0.55em}%
+}
+
+\newcommand{\rolebox}[2]{%
+  \begin{minipage}[t]{0.48\textwidth}
+    \begin{tikzpicture}
+      \node[
+        draw=line,
+        fill=white,
+        line width=0.7pt,
+        rounded corners=3pt,
+        inner sep=11pt,
+        text width=\dimexpr0.48\textwidth-26pt\relax,
+        align=left
+      ] {%
+        {\bfseries\color{navy}#1}\\[0.35em]
+        {\small\color{ink}#2}%
+      };
+    \end{tikzpicture}
+  \end{minipage}%
+}
+
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.north west) rectangle ([yshift=-7.0cm]current page.north east);
+  \fill[teal] ([yshift=-7.0cm]current page.north west) rectangle ([yshift=-7.25cm]current page.north east);
+\end{tikzpicture}
+
+\vspace*{1.9cm}
+{\color{white}\sffamily
+{\LARGE Office of Career Services, IIT Delhi}\\[1.0em]
+{\fontsize{28}{34}\selectfont\bfseries OCS Manage Recruiter Portal}\\[0.55em]
+{\Large User guide for coordinators, CTMs and EXEs}\\[1.2em]
+{\large Follow up with recruiters who registered on OCS but never filed an INF or JNF.}
+}
+
+\vspace{3.0cm}
+
+{\color{ink}
+\begin{tabular}{@{}p{2.4cm}p{11cm}@{}}
+\textbf{For} & Placement coordinators, CTMs and EXEs \\[0.4em]
+\textbf{Use} & How to run the portal day to day, plus a short pitch of what it does \\[0.4em]
+\textbf{Live} & \url{http://10.223.68.120:5050} (campus Wi-Fi / lab PC) \\
+\end{tabular}
+}
+
+\vfill
+{\small\color{muted}
+Written for people who will actually use the tool. No setup jargon.\\[0.35em]
+IITD mail and OCS passwords are not stored for anyone to open later. Your portal password is only for signing into this app.
+}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{What this is}
+
+Companies register on OCS every season. Many of them never create an INF or JNF. Someone from the desk still needs to mail them, keep track of who owns the contact, and avoid mailing the same company twice.
+
+This portal is that shared board for the placement desk.
+
+You can use this section if you need to explain the tool to someone quickly.
+
+\begin{itemize}
+  \item Pulls recruiters who look idle on OCS (about three days with no INF/JNF).
+  \item Lets the coordinator assign people to CTMs and EXEs.
+  \item Sends one standard follow-up mail per company, with placement@ and the assigned person on CC.
+  \item Remembers who was mailed and what the outreach status is.
+  \item Keeps IITD and OCS passwords out of the shared store. You type them only when you need to send or connect.
+\end{itemize}
+
+What it is not:
+\begin{itemize}
+  \item Not a public site. Use it on campus Wi-Fi or on the lab PC.
+  \item Not a replacement for OCS. Forms still happen on OCS.
+  \item Not auto-mailing at 10:00 right now. You send from the Queue yourself. Auto desk send is off until the team turns it on.
+\end{itemize}
+
+\section{The usual mess without a shared board}
+
+\begin{enumerate}
+  \item Recruiter registers on OCS.
+  \item A few days pass. Still no INF/JNF.
+  \item Somebody should follow up once, politely, with the right people on CC.
+  \item Without a shared list, mails live in personal inboxes. People lose track, mail the same house twice, or skip someone in a busy week.
+\end{enumerate}
+
+Questions this is meant to kill:
+\begin{itemize}
+  \item Did anyone already mail this company?
+  \item Whose contact is this?
+  \item Where did we leave it after the call?
+\end{itemize}
+
+\section{How a normal cycle looks}
+
+\begin{enumerate}
+  \item Coordinator connects OCS.
+  \item Someone hits \textbf{Refresh} on the Queue.
+  \item Coordinator assigns contacts (or the portal assigns on send if needed).
+  \item Whoever is sending connects mail on the \textbf{Mail} page, then sends from the Queue.
+  \item After calls or replies, update the company status so the next person knows.
+\end{enumerate}
+
+\note{navy}{%
+\textbf{Hard rules the portal already applies}\\[0.35em]
+One successful mail per company is enough. The same recruiter email is not mailed again. Companies marked ``do not nudge'' are held back. Placement@ and the assigned teammate stay on CC so the desk stays copied.
+}
+
+\section{Who can do what}
+
+\vspace{0.25em}
+\rolebox{Coordinator}{%
+Sees the full queue.\\
+Invites the team.\\
+Connects OCS.\\
+Marks companies (including do not nudge).\\
+Assigns contacts.\\
+Sends from \textbf{personal IITD mail} (placement@ and the assigned person on CC).\\
+Can reset portal password from Forgot password.
+}\hfill
+\rolebox{CTM / EXE}{%
+Sees only contacts \textbf{assigned to them}.\\
+Sends from personal IITD, or desk mail if the coordinator has connected it.\\
+Updates outreach status on their queue.\\
+Checks their own Progress.\\
+Cannot open Team, Companies or OCS.
+}
+
+\vspace{0.85em}
+How roles show up in the mail signature:
+\begin{itemize}
+  \item Coordinator: Overall Coordinator (UG)
+  \item CTM: Central Team Member
+  \item EXE: Executive
+\end{itemize}
+
+\section{Getting started}
+
+\subsection{First coordinator (fresh portal)}
+\begin{enumerate}
+  \item Open the portal on campus Wi-Fi: \url{http://10.223.68.120:5050} (or your own host if you deployed elsewhere; port \textbf{5050}).
+  \item If nobody exists yet, you get \textbf{Create coordinator}.
+  \item Fill name, IITD email, phone, and a \textbf{portal password} (this is only for this app).
+  \item Skip Kerberos and webmail password for now if you want. Connect them later on \textbf{Mail} when you need to send.
+  \item You land on the Queue after create.
+\end{enumerate}
+
+\subsection{Invite CTMs and EXEs}
+\begin{enumerate}
+  \item Open \textbf{Team}.
+  \item Add name, IITD email, phone, Kerberos id if you have it, and the role.
+  \item Create the invite and share the link once (WhatsApp, mail, whatever you use).
+  \item They open the link, set phone and portal password, and they are in.
+\end{enumerate}
+
+\subsection{Later logins}
+Use \textbf{IITD email + portal password}. That is not your Kerberos password (except on Forgot password, for coordinators).
+
+\section{Pages in the portal}
+
+\subsection{Queue}
+This is the main screen. Recruiters are grouped by company. You get ready/held counts, checkboxes, Preview, Send selected, Send all ready, Skip, and Assign (coordinator).
+
+Hit \textbf{Refresh} after connecting OCS, and whenever you want a fresh list from OCS.
+
+\subsection{Preview}
+Shows From, subject, CC and the full letter. Use it if you want to check before sending.
+
+\subsection{Mail}
+Connect a mailbox only when you need to send.
+\begin{itemize}
+  \item \textbf{My IITD mail}: Kerberos id and webmail password. Available to everyone.
+  \item \textbf{Desk mailbox}: coordinator sets up placement@ (or the desk address). CTMs/EXEs can use it if that connection is live.
+\end{itemize}
+Sign out when you are done for the day.
+
+\subsection{OCS (coordinator only)}
+Sign in with OCS username and password, or paste a token. Needed before Queue Refresh works for the team.
+
+\subsection{Team (coordinator only)}
+Invite people, see who is active or still pending, resend an invite, or remove someone. You cannot remove yourself, and at least one coordinator must stay.
+
+\subsection{Companies (coordinator only)}
+Tag a house as standard, partner, strategic, or \textbf{do not nudge}. You can add a preferred contact and a note. Do not nudge is the strong one: those houses will not get mail from the queue.
+
+\subsection{Progress}
+Your sent, skipped and assigned counts. Coordinators also see the team table, company statuses and recent sends. CTMs/EXEs see their own sends.
+
+\section{A normal day}
+
+\subsection{Coordinator}
+\begin{enumerate}
+  \item Sign in.
+  \item If OCS looks disconnected or expired, open \textbf{OCS} and connect.
+  \item On \textbf{Queue}, hit \textbf{Refresh}.
+  \item Assign contacts to CTMs/EXEs as needed.
+  \item Connect \textbf{Mail} (your IITD) if you will send yourself.
+  \item Preview if you want, then Send selected or Send all ready.
+  \item Update status and remarks after calls or replies.
+  \item Sign out when you leave the shared PC.
+\end{enumerate}
+
+\subsection{CTM / EXE}
+\begin{enumerate}
+  \item Sign in.
+  \item Open \textbf{Queue}. You only see what is assigned to you.
+  \item Connect \textbf{Mail} (your IITD, or desk if it is available).
+  \item Work ready contacts: Preview, then Send, or Skip.
+  \item Save status and remarks.
+  \item Check \textbf{Progress} if you want your counts.
+  \item Sign out when done.
+\end{enumerate}
+
+\note{ok}{%
+\textbf{Empty queue?}\\[0.35em]
+Coordinator: connect OCS, then Refresh.\\
+CTM/EXE: ask the coordinator to assign contacts. You only see your own list.
+}
+
+\section{Sending: what the portal already handles}
+
+A contact is usually ready when they registered about three days ago, still have no INF/JNF, were not mailed already, and the company is not marked do not nudge. Mondays also pick up the weekend gap (about 4 to 5 days).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.7cm}X@{}}
+\toprule
+\color{navy} Situation & \color{navy} What happens \\
+\midrule
+This email was already mailed & Held. Shown as already sent. \\
+This company was already mailed & Held. One mail per company. \\
+Do not nudge & Held. No send. \\
+Partner / strategic tag & Just a label for the team. Does not block mail by itself. \\
+Skip & Recorded as skipped. No mail goes out. \\
+INF/JNF shows up right before send & Marked resolved. No mail. \\
+Someone else is already sending the same contact/company & You are asked to wait. \\
+Send all ready & One ready contact per company. \\
+Company has no assignee yet & On send, the next free CTM/EXE in rotation gets the whole house. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\vspace{0.55em}
+\subsection{What the mail looks like}
+\begin{itemize}
+  \item \textbf{From:} your connected IITD address if you are the coordinator. For CTM/EXE, personal or desk, depending on what you connected.
+  \item \textbf{CC:} \textbf{placement@iitd.ac.in} when needed, the assigned teammate, and any extra desk CC set for the season.
+  \item \textbf{Subject / body:} the standard follow-up (INF/JNF pending after OCS registration).
+\end{itemize}
+
+After a good send, it is stored in the shared list. Status often moves to \textbf{Mail sent} if it was still Not started. Progress counts update.
+
+\section{Company status options}
+
+On the Queue you can save where things stand:
+\begin{itemize}
+  \item Not started
+  \item Mail sent
+  \item Spoke with company
+  \item They already have a PoC
+  \item We are the PoC
+  \item INF/JNF created
+  \item Form frozen
+  \item Not hiring / dropped
+\end{itemize}
+
+Add a short remark (call notes, PoC name, next step). That is how the desk avoids repeating the same call.
+
+\section{Passwords (keep these straight)}
+
+There are three different passwords. Do not mix them up.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.3cm}XX@{}}
+\toprule
+\color{navy} Password & \color{navy} Used for & \color{navy} Saved? \\
+\midrule
+Portal password & Signing into this app & Yes, but only as a hash. Nobody can open a page and read it back, including the person running the lab. \\
+IITD webmail password & Sending mail & No. Enter it on Mail when you need it. Sign out when you leave. \\
+OCS password / token & Reading recruiter lists & No. Username can stay on file. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\vspace{0.55em}
+\note{warn}{%
+\textbf{On the shared lab PC}\\[0.35em]
+Connect mail only when you are about to send. Sign out when you finish. Do not leave a connected mailbox on an unlocked screen.
+}
+
+\textbf{Forgot portal password?} Coordinators can use Forgot password, confirm with IITD webmail password, then set a new portal password. CTMs/EXEs should ask the coordinator for a fresh invite.
+
+There is no place in this tool to look up placement or personal mail passwords. That is on purpose.
+
+\section{What survives a restart}
+
+Kept for the team:
+\begin{itemize}
+  \item People, roles, invites, assignments
+  \item Company tags, outreach status and remarks
+  \item Who mailed whom
+  \item Mailbox and OCS usernames / from-address (not the passwords)
+\end{itemize}
+
+Not kept (connect again when needed):
+\begin{itemize}
+  \item IITD, desk and OCS passwords
+  \item The live OCS connection after a full restart
+\end{itemize}
+
+\section{Automatic 10:00 desk send}
+
+There is an option for weekday morning sends from the desk mailbox. \textbf{It is off right now.}
+
+Until someone turns it on, all sending is manual from the Queue.
+
+\section{Quick lists}
+
+\subsection{Before the first send of the season}
+\begin{itemize}
+  \item Coordinator account created
+  \item Team invited and joined
+  \item OCS connected
+  \item Queue refreshed
+  \item Do-not-nudge houses marked on Companies
+  \item Mail connected for whoever will send
+\end{itemize}
+
+\subsection{Before you leave the lab PC}
+\begin{itemize}
+  \item Status and remarks saved for calls you just made
+  \item Signed out
+\end{itemize}
+
+\section{Common questions}
+
+\paragraph{Why can't I see the full queue?}
+You are a CTM or EXE. You only see assigned contacts. Ask the coordinator to assign.
+
+\paragraph{Refresh did nothing useful.}
+OCS is probably not connected, or nobody is in the idle window right now. Coordinator: reconnect OCS, then Refresh again.
+
+\paragraph{Send says I need mail.}
+Open \textbf{Mail}, connect your IITD (or desk), then try again.
+
+\paragraph{Will a restart wipe our work?}
+No. Assignments, statuses and send history stay. You may need to connect OCS and mail again.
+
+\paragraph{Can someone else see my webmail password?}
+Not through this portal. It is not stored for browsing. Still sign out on shared machines.
+
+\paragraph{Can we open this off campus?}
+Treat it as a campus Wi-Fi tool. Do not put it on the open internet.
+
+\vspace{1.4em}
+\begin{center}
+{\color{muted}\small Office of Career Services, IIT Delhi \\ OCS Manage Recruiter Portal}
+\end{center}
+
+\end{document}

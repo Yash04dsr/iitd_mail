@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Preview · {{ app_name }}{% endblock %}
+{% block body %}
+<h1>Preview</h1>
+<p class="lede">{{ row.company_name }} · {{ row.email }}</p>
+{% if from_addr %}<p class="small">From {{ from_addr }}</p>{% endif %}
+<p><strong>{{ subject }}</strong></p>
+{% if cc %}<p class="small">Cc {{ cc }}</p>{% endif %}
+<pre class="letter">{{ body }}</pre>
+<p class="actions"><a class="btn ghost" href="{{ url_for('queue') }}">Back</a></p>
+{% endblock %}

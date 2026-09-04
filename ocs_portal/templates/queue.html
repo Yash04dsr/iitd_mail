@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Queue · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="pagehead">
+  <div>
+    <h1>Queue</h1>
+    <p class="lede">Idle 3 days with no INF/JNF. Tick contacts and Send, or Send all ready. One mail per company.{% if is_coord %} Mail goes from your IITD address; the assigned CTM/EXE and placement@ are CC’d.{% endif %}</p>
+  </div>
+  <div class="metrics" aria-label="Queue counts">
+    <div><b>{{ counts.ready }}</b><span>ready</span></div>
+    <div><b>{{ counts.held }}</b><span>held</span></div>
+    <div><b>{{ counts.companies }}</b><span>companies</span></div>
+    {% if not is_coord %}
+    <div><b>{{ counts.mine }}</b><span>yours</span></div>
+    {% endif %}
+  </div>
+</div>
+
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+
+<form action="{{ url_for('scan') }}" method="post" class="actions scan-bar">
+  <button type="submit" class="ghost">Refresh</button>
+</form>
+
+<form id="queue-form" action="{{ url_for('act') }}" method="post"></form>
+
+{% for house in groups %}
+  <section class="house">
+    <div class="house-top">
+      <div>
+        <h2>{{ house.company_name }}</h2>
+        <div class="meta-line">{{ house.contact_count }} contact{{ 's' if house.contact_count != 1 }} · {{ house.relationship.replace('_', ' ') }}</div>
+        {% if house.note %}<div class="meta-line">{{ house.note }}</div>{% endif %}
+      </div>
+      <div class="state {{ 'ready' if house.ready_count else '' }}">{{ house.ready_count }} ready</div>
+    </div>
+    <form action="{{ url_for('company_status') }}" method="post" class="status-form">
+      <input type="hidden" name="company_key" value="{{ house.company_key }}">
+      <input type="hidden" name="company_name" value="{{ house.company_name }}">
+      <label>Status
+        <select name="outreach_status">
+          {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if house.outreach_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Remarks
+        <input name="outreach_remarks" value="{{ house.outreach_remarks }}" placeholder="Call notes, PoC name, next step">
+      </label>
+      <button type="submit" class="ghost">Save status</button>
+      {% if house.outreach_by_name %}
+      <p class="small">Last update: {{ house.outreach_label }} · {{ house.outreach_by_name }}{% if house.outreach_at %} · {{ house.outreach_at }}{% endif %}</p>
+      {% endif %}
+    </form>
+    {% for c in house.contacts %}
+    <div class="contact">
+      <input form="queue-form" type="checkbox" name="emails" value="{{ c.email }}" id="e-{{ house.company_key }}-{{ loop.index }}" {% if c.send_state != 'ready' %}disabled{% endif %}>
+      <div>
+        <label class="contact-name" for="e-{{ house.company_key }}-{{ loop.index }}">{{ c.name or 'Unnamed' }}</label>
+        <div class="meta-line">{{ c.email }} · {{ c.registration_ist }} · {{ c.days_ago }}d ago{% if c.assigned_name %} · {{ c.assigned_name }}{% endif %}</div>
+        <a class="preview-link" href="{{ url_for('preview', email=c.email) }}">Preview</a>
+      </div>
+      <div class="state {{ 'ready' if c.send_state == 'ready' else '' }}">{{ c.send_state.replace('_', ' ') }}</div>
+    </div>
+    {% endfor %}
+  </section>
+{% else %}
+  <p class="empty">{% if is_coord %}Connect OCS, then refresh.{% else %}Nothing assigned to you in this window.{% endif %}</p>
+{% endfor %}
+
+<div class="toolbar">
+  <fieldset class="send-via">
+    <legend>Send from</legend>
+    {% if send_opts.coord_personal_only %}
+    <p class="small" style="margin:0">Your IITD · {{ send_opts.personal_from or 'link it on Mail' }}</p>
+    <input form="queue-form" type="hidden" name="via" value="personal">
+    {% else %}
+    <label class="radio-line">
+      <input form="queue-form" type="radio" name="via" value="desk" {% if send_opts.default == 'desk' %}checked{% endif %} {% if not send_opts.desk_ready %}disabled{% endif %}>
+      Desk · {{ send_opts.desk_from }}{% if not send_opts.desk_ready %} (link on Mail){% endif %}
+    </label>
+    <label class="radio-line">
+      <input form="queue-form" type="radio" name="via" value="personal" {% if send_opts.default == 'personal' %}checked{% endif %} {% if not send_opts.personal_ready %}disabled{% endif %}>
+      My IITD · {{ send_opts.personal_from or 'not linked' }}
+    </label>
+    {% endif %}
+  </fieldset>
+  {% if is_coord and ctms %}
+  <label class="assign-label">Assign to
+    <select form="queue-form" name="ctm">
+      <option value="">Unassigned</option>
+      {% for m in ctms %}
+      <option value="{{ m.email }}">{{ m.name }} · {{ role_labels.get(m.role, m.role) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <div class="actions">
+    <button type="button" class="ghost" id="select-ready">Select all ready</button>
+    <button form="queue-form" type="submit" name="action" value="send" {% if not send_opts.any_ready %}disabled{% endif %}>Send selected</button>
+    <button form="queue-form" type="submit" name="action" value="send_all" {% if not send_opts.any_ready %}disabled{% endif %}>Send all ready</button>
+    <button form="queue-form" type="submit" name="action" value="skip" class="ghost">Skip</button>
+    {% if is_coord %}
+    <button form="queue-form" type="submit" class="ghost" formaction="{{ url_for('assign') }}">Assign</button>
+    {% endif %}
+  </div>
+</div>
+<script>
+document.getElementById("select-ready")?.addEventListener("click", function () {
+  document.querySelectorAll('input[form="queue-form"][name="emails"]:not(:disabled)').forEach(function (box) {
+    box.checked = true;
+  });
+});
+</script>
+{% endblock %}
